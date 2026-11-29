@@ -1,9 +1,20 @@
-import { Search } from "lucide-react";
-import { followUpProgress, keywords, weeklyStats } from "../mock-data";
+import { Link } from "@tanstack/react-router";
+import { Compass, PenLine } from "lucide-react";
+import { followUpProgress, weeklyStats } from "../mock-data";
+import { exploreAspirationPath, submitAspirationPath } from "../paths";
+import type { HomeUser } from "../types";
 
-export function HomeHero() {
+export function HomeHero({ user }: { user: HomeUser }) {
 	return (
-		<section className="rounded-xl bg-brand p-8 text-white lg:p-10">
+		<section className="relative isolate overflow-hidden rounded-xl bg-gradient-to-br from-[#1e4f8a] via-[#1d4a7e] to-[#0f2c52] p-8 text-white lg:p-10">
+			<div
+				aria-hidden
+				className="pointer-events-none absolute -bottom-40 left-1/2 -z-10 size-[520px] -translate-x-1/4 rounded-full bg-action/20"
+			/>
+			<div
+				aria-hidden
+				className="pointer-events-none absolute -top-24 left-1/2 -z-10 size-[420px] rounded-full border border-white/10"
+			/>
 			<div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-center">
 				<div>
 					<p className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-action-soft uppercase">
@@ -18,43 +29,28 @@ export function HomeHero() {
 						secara transparan.
 					</p>
 
-					<search className="mt-7 flex max-w-xl items-center gap-2 rounded-xl bg-card p-1.5 pl-4">
-						<Search
-							className="size-4 shrink-0 text-muted-foreground"
-							aria-hidden
-						/>
-						<input
-							type="search"
-							placeholder="Cari aspirasi, topik, atau kata kunci..."
-							aria-label="Cari aspirasi"
-							className="h-10 min-w-0 flex-1 bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-						/>
-						<button
-							type="button"
-							className="h-9 cursor-pointer rounded-lg bg-action-strong px-5 text-sm font-medium text-white hover:bg-action-strong/90"
+					<div className="mt-7 flex flex-wrap gap-3">
+						<Link
+							to={submitAspirationPath(user)}
+							className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg bg-action px-5 text-sm font-semibold text-white shadow-lg shadow-action/30 hover:bg-action/90"
 						>
-							Cari
-						</button>
-					</search>
-
-					<div className="mt-5 flex flex-wrap items-center gap-2 text-sm text-white/70">
-						<span>Populer:</span>
-						{keywords.map((keyword) => (
-							<span
-								key={keyword}
-								className="rounded-full bg-white/10 px-3 py-1 text-xs text-white"
-							>
-								{keyword}
-							</span>
-						))}
+							<PenLine className="size-4" aria-hidden />
+							Sampaikan Aspirasi
+						</Link>
+						<Link
+							to={exploreAspirationPath}
+							className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 text-sm font-medium text-white hover:bg-white/10"
+						>
+							<Compass className="size-4" aria-hidden />
+							Jelajahi Aspirasi
+						</Link>
 					</div>
 				</div>
 
 				<aside className="rounded-xl bg-card p-5 text-foreground shadow-card">
 					<h2 className="font-heading text-base font-semibold">
-						Ringkasan Minggu Ini
+						Ringkasan Mingguan
 					</h2>
-					<p className="text-xs text-muted-foreground">10–16 Februari 2025</p>
 
 					<ul className="mt-4 space-y-3">
 						{weeklyStats.map((stat) => {

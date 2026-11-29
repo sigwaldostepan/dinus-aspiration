@@ -4,7 +4,7 @@ export function CategoryGrid() {
 	return (
 		<nav
 			aria-label="Kategori aspirasi"
-			className="grid grid-cols-2 gap-3 md:grid-cols-4 xl:grid-cols-7"
+			className="grid grid-cols-2 items-start gap-3 md:grid-cols-4 xl:grid-cols-7"
 		>
 			{categories.map((category) => {
 				const Icon = category.icon;
