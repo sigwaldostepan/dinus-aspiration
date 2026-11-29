@@ -21,4 +21,5 @@ export const env = {
 	S3_BUCKET: required("S3_BUCKET"),
 	CORS_ORIGIN: list("CORS_ORIGIN"),
 	LOG_LEVEL: process.env.LOG_LEVEL ?? "info",
+	IS_PROD: process.env.NODE_ENV === "production",
 };
