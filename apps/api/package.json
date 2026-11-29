@@ -4,7 +4,10 @@
   "scripts": {
     "test": "bun test",
     "dev": "bun run --watch src/index.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "drizzle-kit migrate",
+    "seed:user": "bun run scripts/seed-user.ts"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1178.0",
@@ -17,6 +20,7 @@
   },
   "devDependencies": {
     "bun-types": "latest",
+    "drizzle-kit": "^0.31.11",
     "typescript": "6.0.3"
   },
   "module": "src/index.ts"
