@@ -1,6 +1,7 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { Megaphone, Plus } from "lucide-react";
+import { CircleHelp, Megaphone, Plus } from "lucide-react";
+import { submitAspirationPath } from "../paths";
 import type { HomeUser } from "../types";
 
 const navItems = [
@@ -66,9 +67,11 @@ export function HomeHeader({
 						<Link to="/login">Masuk</Link>
 					</Button>
 				)}
-				<Button size="lg">
-					<Plus />
-					Sampaikan Aspirasi
+				<Button size="lg" asChild>
+					<Link to={submitAspirationPath(user)}>
+						<Plus />
+						Sampaikan Aspirasi
+					</Link>
 				</Button>
 			</div>
 		</header>

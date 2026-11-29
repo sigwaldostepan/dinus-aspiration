@@ -1,11 +1,10 @@
 import { Megaphone } from "lucide-react";
 import type { HomeUser } from "../types";
 import { CategoryGrid } from "./category-grid";
+import { FaqSection } from "./faq-section";
 import { HandlingSteps } from "./handling-steps";
 import { HomeHeader } from "./home-header";
 import { HomeHero } from "./home-hero";
-import { LatestAspirations } from "./latest-aspirations";
-import { PopularTopics } from "./popular-topics";
 
 export function HomePage({
 	user,
@@ -19,13 +18,10 @@ export function HomePage({
 			<HomeHeader user={user} onLogout={onLogout} />
 
 			<main className="flex flex-col gap-6 px-6 py-6 lg:px-12">
-				<HomeHero />
+				<HomeHero user={user} />
 				<CategoryGrid />
-				<div className="grid gap-6 lg:grid-cols-[1fr_340px] lg:items-start">
-					<LatestAspirations />
-					<PopularTopics />
-				</div>
 				<HandlingSteps />
+				<FaqSection />
 			</main>
 
 			<footer className="flex flex-wrap items-center justify-between gap-4 px-6 pt-2 pb-8 text-xs text-muted-foreground lg:px-12">
