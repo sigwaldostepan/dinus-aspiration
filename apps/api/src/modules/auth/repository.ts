@@ -1,11 +1,43 @@
-import { eq, lt } from "drizzle-orm";
+import { eq, lt, sql } from "drizzle-orm";
 import { db } from "../../infra/database/database";
-import { sessions, users } from "../../infra/database/schema";
+import { rateLimits, sessions, users } from "../../infra/database/schema";
 import type { SessionApp } from "./token";
 
 export abstract class AuthRepository {
 	static findUserByEmail(email: string) {
 		return db.query.users.findFirst({ where: eq(users.email, email) });
+	}
+
+	static async createUser(values: {
+		name: string;
+		email: string;
+		role: "user";
+		passwordHash: string;
+	}) {
+		const [row] = await db
+			.insert(users)
+			.values(values)
+			.onConflictDoNothing({ target: users.email })
+			.returning();
+		return row ?? null;
+	}
+
+	static async hitRateLimit(key: string, windowMs: number) {
+		const nowMs = Date.now();
+		const resetAt = new Date(nowMs + windowMs);
+		const now = new Date(nowMs).toISOString();
+		const [row] = await db
+			.insert(rateLimits)
+			.values({ key, count: 1, resetAt })
+			.onConflictDoUpdate({
+				target: rateLimits.key,
+				set: {
+					count: sql`case when ${rateLimits.resetAt} <= ${now}::timestamptz then 1 else ${rateLimits.count} + 1 end`,
+					resetAt: sql`case when ${rateLimits.resetAt} <= ${now}::timestamptz then ${resetAt.toISOString()}::timestamptz else ${rateLimits.resetAt} end`,
+				},
+			})
+			.returning({ count: rateLimits.count });
+		return row.count;
 	}
 
 	static async recordFailure(
@@ -59,6 +91,8 @@ export abstract class AuthRepository {
 	}
 
 	static async deleteExpired() {
-		await db.delete(sessions).where(lt(sessions.expiresAt, new Date()));
+		const now = new Date();
+		await db.delete(sessions).where(lt(sessions.expiresAt, now));
+		await db.delete(rateLimits).where(lt(rateLimits.resetAt, now));
 	}
 }

@@ -1,5 +1,5 @@
 import { status } from "elysia";
-import type { AuthUser, LoginInput } from "./model";
+import type { AuthUser, LoginInput, RegisterInput } from "./model";
 import { AuthRepository } from "./repository";
 import {
 	createToken,
@@ -11,8 +11,11 @@ import {
 
 const MAX_FAILURES = 5;
 const LOCK_MS = 15 * 60 * 1000;
+const REGISTER_MAX = 5;
+const REGISTER_WINDOW_MS = 60 * 60 * 1000;
 
 const INVALID_CREDENTIALS = { message: "Email atau kata sandi salah." } as const;
+const EMAIL_TAKEN = { message: "Email sudah terdaftar." } as const;
 const TOO_MANY_ATTEMPTS = {
 	message: "Terlalu banyak percobaan. Coba lagi nanti.",
 } as const;
@@ -35,6 +38,37 @@ function toUser(user: {
 }
 
 export abstract class AuthService {
+	static async createSession(app: SessionApp, userId: string, remember: boolean) {
+		const token = createToken();
+		await AuthRepository.createSession({
+			userId,
+			app,
+			tokenHash: hashToken(token),
+			remember,
+			expiresAt: new Date(Date.now() + ttlFor(app)),
+		});
+		return token;
+	}
+
+	static async register(input: RegisterInput, ip: string) {
+		const attempts = await AuthRepository.hitRateLimit(
+			`register:${ip}`,
+			REGISTER_WINDOW_MS,
+		);
+		if (attempts > REGISTER_MAX) throw status(429, TOO_MANY_ATTEMPTS);
+
+		const user = await AuthRepository.createUser({
+			name: input.name.trim(),
+			email: input.email.trim().toLowerCase(),
+			role: "user",
+			passwordHash: await Bun.password.hash(input.password),
+		});
+		if (!user) throw status(409, EMAIL_TAKEN);
+
+		const token = await AuthService.createSession("web", user.id, true);
+		return { token, user: toUser(user) };
+	}
+
 	static async login(app: SessionApp, input: LoginInput) {
 		const email = input.email.trim().toLowerCase();
 		const user = await AuthRepository.findUserByEmail(email);
@@ -70,17 +104,11 @@ export abstract class AuthService {
 		await AuthRepository.clearFailures(user.id);
 		await AuthRepository.deleteExpired();
 
-		const token = createToken();
-		const remember = input.remember ?? true;
-
-		await AuthRepository.createSession({
-			userId: user.id,
+		const token = await AuthService.createSession(
 			app,
-			tokenHash: hashToken(token),
-			remember,
-			expiresAt: new Date(now.getTime() + ttlFor(app)),
-		});
-
+			user.id,
+			input.remember ?? true,
+		);
 		return { token, user: toUser(user) };
 	}
 

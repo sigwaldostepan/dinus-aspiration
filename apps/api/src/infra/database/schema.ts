@@ -25,6 +25,12 @@ export const users = pgTable("users", {
 		.defaultNow(),
 });
 
+export const rateLimits = pgTable("rate_limits", {
+	key: text("key").primaryKey(),
+	count: integer("count").notNull(),
+	resetAt: timestamp("reset_at", { withTimezone: true }).notNull(),
+});
+
 export const sessions = pgTable(
 	"sessions",
 	{

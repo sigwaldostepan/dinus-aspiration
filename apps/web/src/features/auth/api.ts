@@ -8,6 +8,13 @@ export function login(email: string, password: string, remember: boolean) {
 	});
 }
 
+export function register(name: string, email: string, password: string) {
+	return api<{ user: AuthUser }>("/auth/register", {
+		method: "POST",
+		body: JSON.stringify({ name, email, password }),
+	});
+}
+
 export function logout() {
 	return api<void>("/auth/logout", { method: "POST" });
 }

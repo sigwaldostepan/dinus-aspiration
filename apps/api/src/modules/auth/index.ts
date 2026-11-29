@@ -32,6 +32,11 @@ function setSessionCookie(
 	});
 }
 
+function clientIp(request: Request): string {
+	const forwarded = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+	return request.headers.get("x-nf-client-connection-ip") ?? forwarded ?? "unknown";
+}
+
 function authRoutes(app: SessionApp, prefix: string) {
 	return new Elysia({ name: `auth-${app}`, prefix })
 		.onBeforeHandle(({ request }) => {
@@ -83,7 +88,24 @@ function authRoutes(app: SessionApp, prefix: string) {
 		);
 }
 
-export const auth = authRoutes("web", "/auth");
+export const auth = authRoutes("web", "/auth").post(
+	"/register",
+	async ({ body, cookie, request, set }) => {
+		const { token, user } = await AuthService.register(body, clientIp(request));
+		setSessionCookie(cookie, "web", token, true);
+		set.status = 201;
+		return { user };
+	},
+	{
+		body: AuthModel.register,
+		response: {
+			201: AuthModel.session,
+			409: AuthModel.message,
+			422: AuthModel.message,
+			429: AuthModel.message,
+		},
+	},
+);
 export const adminAuth = authRoutes("admin", "/admin/auth");
 
 // Mount with .use(requireSession("web")) on any module that needs a signed-in user.

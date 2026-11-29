@@ -8,6 +8,13 @@
       "when": 1795783016447,
       "tag": "0000_breezy_serpent_society",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1795935770548,
+      "tag": "0001_freezing_maverick",
+      "breakpoints": true
     }
   ]
 }

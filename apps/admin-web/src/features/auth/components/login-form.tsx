@@ -14,16 +14,6 @@ export function LoginForm() {
 	const form = useForm({
 		defaultValues: { email: "", password: "", remember: true },
 		validationLogic: revalidateLogic(),
-		validators: {
-			onDynamic: ({ value }) => ({
-				email: !value.email
-					? "Email wajib diisi."
-					: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.email)
-						? "Format email tidak valid."
-						: undefined,
-				password: !value.password ? "Kata sandi wajib diisi." : undefined,
-			}),
-		},
 		onSubmit: async ({ value }) => {
 			setError(null);
 			const result = await login(value.email, value.password, value.remember);
@@ -41,7 +31,11 @@ export function LoginForm() {
 		<main className="grid min-h-screen lg:grid-cols-2">
 			<section className="hidden flex-col justify-between bg-brand p-12 text-white lg:flex">
 				<div className="flex items-center gap-3">
-					<div className="size-10 rounded-lg bg-action" />
+					<img
+						src="/logo-dinus.webp"
+						alt=""
+						className="size-10 rounded-lg object-contain p-1"
+					/>
 					<div>
 						<p className="font-heading font-semibold">Dinus Aspiration</p>
 						<p className="text-xs text-white/70">Universitas Dian Nuswantoro</p>
@@ -81,7 +75,17 @@ export function LoginForm() {
 							void form.handleSubmit();
 						}}
 					>
-						<form.Field name="email">
+						<form.Field
+							name="email"
+							validators={{
+								onDynamic: ({ value }) =>
+									!value
+										? "Email wajib diisi."
+										: !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
+											? "Format email tidak valid."
+											: undefined,
+							}}
+						>
 							{(field) => (
 								<div className="space-y-2">
 									<Label htmlFor={field.name}>Email</Label>
@@ -105,14 +109,20 @@ export function LoginForm() {
 							)}
 						</form.Field>
 
-						<form.Field name="password">
+						<form.Field
+							name="password"
+							validators={{
+								onDynamic: ({ value }) =>
+									!value ? "Kata sandi wajib diisi." : undefined,
+							}}
+						>
 							{(field) => (
 								<div className="space-y-2">
 									<Label htmlFor={field.name}>Kata sandi</Label>
 									<Input
 										id={field.name}
 										name={field.name}
-                    type="password"
+										type="password"
 										placeholder="********"
 										autoComplete="current-password"
 										value={field.state.value}
