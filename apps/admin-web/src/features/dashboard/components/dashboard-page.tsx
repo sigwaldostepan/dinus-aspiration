@@ -1,5 +1,6 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
+import { Link } from "@tanstack/react-router";
 import {
 	Calendar,
 	Check,
@@ -65,9 +66,11 @@ export function DashboardPage() {
 						<RefreshCw className="size-3.25" />
 						Perbarui Data
 					</Button>
-					<Button size="sm" className="h-9 gap-2 px-3">
-						<Inbox className="size-3.25" />
-						Kelola Aspirasi
+					<Button asChild size="sm" className="h-9 gap-2 px-3">
+						<Link to="/aspirations">
+							<Inbox className="size-3.25" />
+							Kelola Aspirasi
+						</Link>
 					</Button>
 				</div>
 			</header>
@@ -90,9 +93,12 @@ export function DashboardPage() {
 									5 pengajuan terakhir dari mahasiswa
 								</p>
 							</div>
-							<span className="text-[10.5px] font-semibold text-action-strong">
+							<Link
+								to="/aspirations"
+								className="text-[10.5px] font-semibold text-action-strong"
+							>
 								Lihat semua →
-							</span>
+							</Link>
 						</div>
 						<ul className="divide-y divide-border">
 							{incomingAspirations.map((item) => (
@@ -181,10 +187,16 @@ export function DashboardPage() {
 						</div>
 						<div className="flex items-center gap-2">
 							<Button
+								asChild
 								size="sm"
 								className="h-8 gap-2 bg-action-strong px-3 text-[10.5px] hover:bg-action-strong/90"
 							>
-								→ Tinjau Sekarang
+								<Link
+									to="/aspirations"
+									search={{ moderation: "pending_moderation" }}
+								>
+									→ Tinjau Sekarang
+								</Link>
 							</Button>
 							<span className="text-[9px] text-brand-soft">
 								{moderationQueue.needsReview} perlu pemeriksaan

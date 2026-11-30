@@ -1,5 +1,6 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
+import { Link } from "@tanstack/react-router";
 import { incomingAspirations, moderationQueue, stats } from "../mock-data";
 import { ModerationPill } from "./status-pill";
 
@@ -51,10 +52,13 @@ export function MobileDashboard() {
 					</p>
 				</div>
 				<Button
+					asChild
 					size="sm"
 					className="h-7 bg-action-strong px-2.5 text-[9px] hover:bg-action-strong/90"
 				>
-					Tinjau
+					<Link to="/aspirations" search={{ moderation: "pending_moderation" }}>
+						Tinjau
+					</Link>
 				</Button>
 			</div>
 
