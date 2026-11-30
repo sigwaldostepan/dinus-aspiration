@@ -1,0 +1,24 @@
+import type { LucideIcon } from "lucide-react";
+import {
+	ChartColumn,
+	FolderOpen,
+	Inbox,
+	LayoutDashboard,
+	MessageSquare,
+	User,
+} from "lucide-react";
+
+export type NavItem = {
+	label: string;
+	icon: LucideIcon;
+	to?: "/" | "/aspirations" | "/categories";
+};
+
+export const navItems: NavItem[] = [
+	{ label: "Dashboard", icon: LayoutDashboard, to: "/" },
+	{ label: "Manajemen Aspirasi", icon: Inbox, to: "/aspirations" },
+	{ label: "Manajemen Kategori", icon: FolderOpen, to: "/categories" },
+	{ label: "Tanggapan dan Penanganan", icon: MessageSquare },
+	{ label: "Statistik dan Analytics", icon: ChartColumn },
+	{ label: "Profil", icon: User },
+];
