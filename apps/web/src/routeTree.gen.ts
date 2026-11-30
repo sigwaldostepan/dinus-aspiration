@@ -10,13 +10,20 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AppAspirationsMineRouteImport } from './routes/_app/aspirations/mine'
+import { Route as AppAspirationsNewRouteImport } from './routes/_app/aspirations/new'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -34,36 +41,74 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppAspirationsMineRoute = AppAspirationsMineRouteImport.update({
+  id: '/aspirations/mine',
+  path: '/aspirations/mine',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppAspirationsNewRoute = AppAspirationsNewRouteImport.update({
+  id: '/aspirations/new',
+  path: '/aspirations/new',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/api/$': typeof ApiSplatRoute
+  '/aspirations/mine': typeof AppAspirationsMineRoute
+  '/aspirations/new': typeof AppAspirationsNewRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/api/$': typeof ApiSplatRoute
+  '/aspirations/mine': typeof AppAspirationsMineRoute
+  '/aspirations/new': typeof AppAspirationsNewRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
   '/api/$': typeof ApiSplatRoute
+  '/_app/aspirations/mine': typeof AppAspirationsMineRoute
+  '/_app/aspirations/new': typeof AppAspirationsNewRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/register' | '/api/$'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/api/$'
+    | '/aspirations/mine'
+    | '/aspirations/new'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/login' | '/register' | '/api/$'
-  id: '__root__' | '/' | '/login' | '/register' | '/api/$'
+  to:
+    | '/'
+    | '/login'
+    | '/register'
+    | '/api/$'
+    | '/aspirations/mine'
+    | '/aspirations/new'
+  id:
+    | '__root__'
+    | '/'
+    | '/_app'
+    | '/login'
+    | '/register'
+    | '/api/$'
+    | '/_app/aspirations/mine'
+    | '/_app/aspirations/new'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AppRoute: typeof AppRouteWithChildren
   LoginRoute: typeof LoginRoute
   RegisterRoute: typeof RegisterRoute
   ApiSplatRoute: typeof ApiSplatRoute
@@ -76,6 +121,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -99,11 +151,38 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/aspirations/mine': {
+      id: '/_app/aspirations/mine'
+      path: '/aspirations/mine'
+      fullPath: '/aspirations/mine'
+      preLoaderRoute: typeof AppAspirationsMineRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/aspirations/new': {
+      id: '/_app/aspirations/new'
+      path: '/aspirations/new'
+      fullPath: '/aspirations/new'
+      preLoaderRoute: typeof AppAspirationsNewRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
+interface AppRouteChildren {
+  AppAspirationsMineRoute: typeof AppAspirationsMineRoute
+  AppAspirationsNewRoute: typeof AppAspirationsNewRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppAspirationsMineRoute: AppAspirationsMineRoute,
+  AppAspirationsNewRoute: AppAspirationsNewRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AppRoute: AppRouteWithChildren,
   LoginRoute: LoginRoute,
   RegisterRoute: RegisterRoute,
   ApiSplatRoute: ApiSplatRoute,
