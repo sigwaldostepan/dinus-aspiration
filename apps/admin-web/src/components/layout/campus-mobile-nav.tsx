@@ -1,10 +1,10 @@
+import { SidebarTrigger } from "@dinus-aspiration/ui/components/sidebar";
 import { Link, useRouterState } from "@tanstack/react-router";
 import {
 	ChartColumn,
 	FolderOpen,
 	Inbox,
 	LayoutDashboard,
-	Menu,
 	User,
 } from "lucide-react";
 
@@ -30,7 +30,7 @@ export function CampusMobileHeader({
 	return (
 		<header className="flex h-14 items-center justify-between bg-brand px-4 text-white lg:hidden">
 			<div className="flex items-center gap-[9px]">
-				<Menu className="size-4" aria-hidden />
+				<SidebarTrigger className="-ml-1.5 text-white hover:bg-white/10 hover:text-white" />
 				<p className="font-heading text-[13px] font-bold">{title}</p>
 			</div>
 			<div className="grid size-6 place-items-center rounded-full bg-white font-heading text-[8.6px] font-bold text-brand">
