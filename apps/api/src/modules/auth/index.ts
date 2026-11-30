@@ -109,11 +109,15 @@ export const auth = authRoutes("web", "/auth").post(
 export const adminAuth = authRoutes("admin", "/admin/auth");
 
 // Mount with .use(requireSession("web")) on any module that needs a signed-in user.
-export function requireSession(app: SessionApp) {
-	return new Elysia({ name: `session-guard-${app}` })
+export function requireSession(app: SessionApp, role?: "admin") {
+	return new Elysia({
+		name: `session-guard-${app}${role ? `-${role}` : ""}`,
+	})
 		.resolve(async ({ cookie }) => {
 			const session = await AuthService.resolve(app, readToken(cookie, app));
 			if (!session) throw status(401, { message: "Belum masuk." });
+			if (role && session.user.role !== role)
+				throw status(403, { message: "Akses ditolak." });
 			return { session: session.user };
 		})
 		.as("scoped");

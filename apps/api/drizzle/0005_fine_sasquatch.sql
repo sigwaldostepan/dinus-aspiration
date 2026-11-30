@@ -1,0 +1,2 @@
+ALTER TABLE "aspiration_categories" ADD COLUMN "description" text DEFAULT '' NOT NULL;--> statement-breakpoint
+ALTER TABLE "aspiration_categories" ADD COLUMN "updated_at" timestamp with time zone DEFAULT now() NOT NULL;

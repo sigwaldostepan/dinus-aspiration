@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { DashboardPage, MobileDashboard } from "#/features/dashboard";
 
 export const Route = createFileRoute("/_authenticated/")({
 	component: Dashboard,
@@ -6,11 +7,11 @@ export const Route = createFileRoute("/_authenticated/")({
 
 function Dashboard() {
 	return (
-		<div className="p-8">
-			<h1 className="text-3xl font-bold">Dashboard Pengelola</h1>
-			<p className="mt-2 text-muted-foreground">
-				Ringkasan aspirasi masuk akan tampil di sini.
-			</p>
-		</div>
+		<>
+			<div className="hidden lg:block">
+				<DashboardPage />
+			</div>
+			<MobileDashboard />
+		</>
 	);
 }

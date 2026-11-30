@@ -21,12 +21,17 @@ export const Route = createFileRoute("/api/$")({
 
 				const hasBody = request.method !== "GET" && request.method !== "HEAD";
 
-				const response = await fetch(target, {
-					method: request.method,
-					headers,
-					body: hasBody ? await request.arrayBuffer() : undefined,
-					redirect: "manual",
-				});
+				let response: Response;
+				try {
+					response = await fetch(target, {
+						method: request.method,
+						headers,
+						body: hasBody ? await request.arrayBuffer() : undefined,
+						redirect: "manual",
+					});
+				} catch (error) {
+					throw error;
+				}
 
 				const responseHeaders = new Headers(response.headers);
 				for (const name of STRIPPED_HEADERS) responseHeaders.delete(name);
