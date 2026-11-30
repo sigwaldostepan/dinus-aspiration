@@ -65,8 +65,12 @@ export const aspirationCategories = pgTable("aspiration_categories", {
 	id: uuid("id").primaryKey().defaultRandom(),
 	name: text("name").notNull(),
 	slug: text("slug").notNull().unique(),
+	description: text("description").notNull().default(""),
 	sortOrder: integer("sort_order").notNull().default(0),
 	active: boolean("active").notNull().default(true),
+	updatedAt: timestamp("updated_at", { withTimezone: true })
+		.notNull()
+		.defaultNow(),
 });
 
 export const aspirations = pgTable(
