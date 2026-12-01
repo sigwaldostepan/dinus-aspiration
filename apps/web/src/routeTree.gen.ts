@@ -13,8 +13,10 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteImport } from './routes/_app'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegisterRouteImport } from './routes/register'
+import { Route as AppMyAspirationsRouteImport } from './routes/_app/my-aspirations'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
-import { Route as AppAspirationsMineRouteImport } from './routes/_app/aspirations/mine'
+import { Route as AppAspirationsIndexRouteImport } from './routes/_app/aspirations/index'
+import { Route as AppAspirationsAspirationIdRouteImport } from './routes/_app/aspirations/$aspirationId'
 import { Route as AppAspirationsNewRouteImport } from './routes/_app/aspirations/new'
 
 const IndexRoute = IndexRouteImport.update({
@@ -36,16 +38,27 @@ const RegisterRoute = RegisterRouteImport.update({
   path: '/register',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AppMyAspirationsRoute = AppMyAspirationsRouteImport.update({
+  id: '/my-aspirations',
+  path: '/my-aspirations',
+  getParentRoute: () => AppRoute,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AppAspirationsMineRoute = AppAspirationsMineRouteImport.update({
-  id: '/aspirations/mine',
-  path: '/aspirations/mine',
+const AppAspirationsIndexRoute = AppAspirationsIndexRouteImport.update({
+  id: '/aspirations/',
+  path: '/aspirations/',
   getParentRoute: () => AppRoute,
 } as any)
+const AppAspirationsAspirationIdRoute =
+  AppAspirationsAspirationIdRouteImport.update({
+    id: '/aspirations/$aspirationId',
+    path: '/aspirations/$aspirationId',
+    getParentRoute: () => AppRoute,
+  } as any)
 const AppAspirationsNewRoute = AppAspirationsNewRouteImport.update({
   id: '/aspirations/new',
   path: '/aspirations/new',
@@ -56,17 +69,21 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/my-aspirations': typeof AppMyAspirationsRoute
   '/api/$': typeof ApiSplatRoute
-  '/aspirations/mine': typeof AppAspirationsMineRoute
+  '/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/aspirations/new': typeof AppAspirationsNewRoute
+  '/aspirations/': typeof AppAspirationsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/my-aspirations': typeof AppMyAspirationsRoute
   '/api/$': typeof ApiSplatRoute
-  '/aspirations/mine': typeof AppAspirationsMineRoute
+  '/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/aspirations/new': typeof AppAspirationsNewRoute
+  '/aspirations': typeof AppAspirationsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -74,9 +91,11 @@ export interface FileRoutesById {
   '/_app': typeof AppRouteWithChildren
   '/login': typeof LoginRoute
   '/register': typeof RegisterRoute
+  '/_app/my-aspirations': typeof AppMyAspirationsRoute
   '/api/$': typeof ApiSplatRoute
-  '/_app/aspirations/mine': typeof AppAspirationsMineRoute
+  '/_app/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/_app/aspirations/new': typeof AppAspirationsNewRoute
+  '/_app/aspirations/': typeof AppAspirationsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -84,26 +103,32 @@ export interface FileRouteTypes {
     | '/'
     | '/login'
     | '/register'
+    | '/my-aspirations'
     | '/api/$'
-    | '/aspirations/mine'
+    | '/aspirations/$aspirationId'
     | '/aspirations/new'
+    | '/aspirations/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/login'
     | '/register'
+    | '/my-aspirations'
     | '/api/$'
-    | '/aspirations/mine'
+    | '/aspirations/$aspirationId'
     | '/aspirations/new'
+    | '/aspirations'
   id:
     | '__root__'
     | '/'
     | '/_app'
     | '/login'
     | '/register'
+    | '/_app/my-aspirations'
     | '/api/$'
-    | '/_app/aspirations/mine'
+    | '/_app/aspirations/$aspirationId'
     | '/_app/aspirations/new'
+    | '/_app/aspirations/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -144,6 +169,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RegisterRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_app/my-aspirations': {
+      id: '/_app/my-aspirations'
+      path: '/my-aspirations'
+      fullPath: '/my-aspirations'
+      preLoaderRoute: typeof AppMyAspirationsRouteImport
+      parentRoute: typeof AppRoute
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -151,11 +183,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_app/aspirations/mine': {
-      id: '/_app/aspirations/mine'
-      path: '/aspirations/mine'
-      fullPath: '/aspirations/mine'
-      preLoaderRoute: typeof AppAspirationsMineRouteImport
+    '/_app/aspirations/': {
+      id: '/_app/aspirations/'
+      path: '/aspirations'
+      fullPath: '/aspirations/'
+      preLoaderRoute: typeof AppAspirationsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/aspirations/$aspirationId': {
+      id: '/_app/aspirations/$aspirationId'
+      path: '/aspirations/$aspirationId'
+      fullPath: '/aspirations/$aspirationId'
+      preLoaderRoute: typeof AppAspirationsAspirationIdRouteImport
       parentRoute: typeof AppRoute
     }
     '/_app/aspirations/new': {
@@ -169,13 +208,17 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteChildren {
-  AppAspirationsMineRoute: typeof AppAspirationsMineRoute
+  AppMyAspirationsRoute: typeof AppMyAspirationsRoute
+  AppAspirationsAspirationIdRoute: typeof AppAspirationsAspirationIdRoute
   AppAspirationsNewRoute: typeof AppAspirationsNewRoute
+  AppAspirationsIndexRoute: typeof AppAspirationsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
-  AppAspirationsMineRoute: AppAspirationsMineRoute,
+  AppMyAspirationsRoute: AppMyAspirationsRoute,
+  AppAspirationsAspirationIdRoute: AppAspirationsAspirationIdRoute,
   AppAspirationsNewRoute: AppAspirationsNewRoute,
+  AppAspirationsIndexRoute: AppAspirationsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

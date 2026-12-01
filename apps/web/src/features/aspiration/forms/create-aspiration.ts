@@ -118,7 +118,7 @@ export function useCreateAspirationForm() {
 				);
 			}
 
-			await router.navigate({ to: "/aspirations/mine" });
+			await router.navigate({ to: "/my-aspirations" });
 		},
 	});
 
