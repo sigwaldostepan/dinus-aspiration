@@ -20,6 +20,9 @@ export const env = {
 	S3_SECRET_ACCESS_KEY: required("S3_SECRET_ACCESS_KEY"),
 	S3_BUCKET: required("S3_BUCKET"),
 	CORS_ORIGIN: list("CORS_ORIGIN"),
+	GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
+	GEMINI_MODEL: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
+	AI_TOPIC_BATCH_SIZE: Number(process.env.AI_TOPIC_BATCH_SIZE ?? 20),
 	LOG_LEVEL: process.env.LOG_LEVEL ?? "info",
 	IS_PROD: process.env.NODE_ENV === "production",
 };

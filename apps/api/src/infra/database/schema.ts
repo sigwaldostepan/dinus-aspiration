@@ -1,9 +1,11 @@
 import {
+	type AnyPgColumn,
 	boolean,
 	index,
 	integer,
 	pgEnum,
 	pgTable,
+	primaryKey,
 	text,
 	timestamp,
 	uuid,
@@ -15,7 +17,6 @@ export const aspirationModerationStatus = pgEnum("aspiration_moderation_status",
 	"pending_moderation",
 	"published",
 	"rejected",
-	"needs_review",
 ]);
 export const aspirationHandlingStatus = pgEnum("aspiration_handling_status", [
 	"accepted",
@@ -91,6 +92,9 @@ export const aspirations = pgTable(
 			.default("pending_moderation"),
 		handlingStatus: aspirationHandlingStatus("handling_status"),
 		rejectionReason: text("rejection_reason"),
+		officialResponse: text("official_response"),
+		officialResponseAt: timestamp("official_response_at", { withTimezone: true }),
+		publishedAt: timestamp("published_at", { withTimezone: true }),
 		createdAt: timestamp("created_at", { withTimezone: true })
 			.notNull()
 			.defaultNow(),
@@ -100,6 +104,26 @@ export const aspirations = pgTable(
 	},
 	(table) => [index("aspirations_user_id_idx").on(table.userId)],
 );
+
+export const aiTopics = pgTable("ai_topics", {
+	id: uuid("id").primaryKey().defaultRandom(),
+	label: text("label").notNull().unique(),
+	createdAt: timestamp("created_at", { withTimezone: true })
+		.notNull()
+		.defaultNow(),
+});
+
+export const aspirationTopics = pgTable("aspiration_topics", {
+	aspirationId: uuid("aspiration_id")
+		.primaryKey()
+		.references(() => aspirations.id, { onDelete: "cascade" }),
+	topicId: uuid("topic_id")
+		.notNull()
+		.references(() => aiTopics.id, { onDelete: "cascade" }),
+	createdAt: timestamp("created_at", { withTimezone: true })
+		.notNull()
+		.defaultNow(),
+});
 
 export const aspirationAttachments = pgTable(
 	"aspiration_attachments",
@@ -118,5 +142,78 @@ export const aspirationAttachments = pgTable(
 			.defaultNow(),
 	},
 	(table) => [index("aspiration_attachments_aspiration_id_idx").on(table.aspirationId)],
+);
+
+export const aspirationVotes = pgTable(
+	"aspiration_votes",
+	{
+		aspirationId: uuid("aspiration_id")
+			.notNull()
+			.references(() => aspirations.id, { onDelete: "cascade" }),
+		userId: uuid("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.aspirationId, table.userId] })],
+);
+
+export const aspirationComments = pgTable(
+	"aspiration_comments",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		aspirationId: uuid("aspiration_id")
+			.notNull()
+			.references(() => aspirations.id, { onDelete: "cascade" }),
+		userId: uuid("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		parentId: uuid("parent_id").references((): AnyPgColumn => aspirationComments.id, {
+			onDelete: "cascade",
+		}),
+		body: text("body").notNull(),
+		isAnonymous: boolean("is_anonymous").notNull().default(false),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [index("aspiration_comments_aspiration_id_idx").on(table.aspirationId)],
+);
+
+export const aspirationCommentLikes = pgTable(
+	"aspiration_comment_likes",
+	{
+		commentId: uuid("comment_id")
+			.notNull()
+			.references(() => aspirationComments.id, { onDelete: "cascade" }),
+		userId: uuid("user_id")
+			.notNull()
+			.references(() => users.id, { onDelete: "cascade" }),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [primaryKey({ columns: [table.commentId, table.userId] })],
+);
+
+export const aspirationStatusHistory = pgTable(
+	"aspiration_status_history",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		aspirationId: uuid("aspiration_id")
+			.notNull()
+			.references(() => aspirations.id, { onDelete: "cascade" }),
+		handlingStatus: aspirationHandlingStatus("handling_status"),
+		officialResponse: text("official_response"),
+		actorId: uuid("actor_id").references(() => users.id, {
+			onDelete: "set null",
+		}),
+		createdAt: timestamp("created_at", { withTimezone: true })
+			.notNull()
+			.defaultNow(),
+	},
+	(table) => [index("aspiration_status_history_aspiration_id_idx").on(table.aspirationId)],
 );
 
