@@ -15,6 +15,7 @@ import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/
 import { Route as AuthenticatedAspirationsRouteImport } from './routes/_authenticated/aspirations'
 import { Route as AuthenticatedCategoriesRouteImport } from './routes/_authenticated/categories'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
+import { Route as AuthenticatedAspirationsAspirationIdRouteImport } from './routes/_authenticated/aspirations_.$aspirationId'
 
 const AuthenticatedRoute = AuthenticatedRouteImport.update({
   id: '/_authenticated',
@@ -46,6 +47,12 @@ const ApiSplatRoute = ApiSplatRouteImport.update({
   path: '/api/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedAspirationsAspirationIdRoute =
+  AuthenticatedAspirationsAspirationIdRouteImport.update({
+    id: '/aspirations_/$aspirationId',
+    path: '/aspirations/$aspirationId',
+    getParentRoute: () => AuthenticatedRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof AuthenticatedIndexRoute
@@ -53,6 +60,7 @@ export interface FileRoutesByFullPath {
   '/aspirations': typeof AuthenticatedAspirationsRoute
   '/categories': typeof AuthenticatedCategoriesRoute
   '/api/$': typeof ApiSplatRoute
+  '/aspirations/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
 }
 export interface FileRoutesByTo {
   '/login': typeof LoginRoute
@@ -60,6 +68,7 @@ export interface FileRoutesByTo {
   '/categories': typeof AuthenticatedCategoriesRoute
   '/api/$': typeof ApiSplatRoute
   '/': typeof AuthenticatedIndexRoute
+  '/aspirations/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -69,12 +78,25 @@ export interface FileRoutesById {
   '/_authenticated/categories': typeof AuthenticatedCategoriesRoute
   '/api/$': typeof ApiSplatRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
+  '/_authenticated/aspirations_/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/login' | '/aspirations' | '/categories' | '/api/$'
+  fullPaths:
+    | '/'
+    | '/login'
+    | '/aspirations'
+    | '/categories'
+    | '/api/$'
+    | '/aspirations/$aspirationId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/login' | '/aspirations' | '/categories' | '/api/$' | '/'
+  to:
+    | '/login'
+    | '/aspirations'
+    | '/categories'
+    | '/api/$'
+    | '/'
+    | '/aspirations/$aspirationId'
   id:
     | '__root__'
     | '/_authenticated'
@@ -83,6 +105,7 @@ export interface FileRouteTypes {
     | '/_authenticated/categories'
     | '/api/$'
     | '/_authenticated/'
+    | '/_authenticated/aspirations_/$aspirationId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -135,6 +158,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/aspirations_/$aspirationId': {
+      id: '/_authenticated/aspirations_/$aspirationId'
+      path: '/aspirations/$aspirationId'
+      fullPath: '/aspirations/$aspirationId'
+      preLoaderRoute: typeof AuthenticatedAspirationsAspirationIdRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
   }
 }
 
@@ -142,12 +172,15 @@ interface AuthenticatedRouteChildren {
   AuthenticatedAspirationsRoute: typeof AuthenticatedAspirationsRoute
   AuthenticatedCategoriesRoute: typeof AuthenticatedCategoriesRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
+  AuthenticatedAspirationsAspirationIdRoute: typeof AuthenticatedAspirationsAspirationIdRoute
 }
 
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAspirationsRoute: AuthenticatedAspirationsRoute,
   AuthenticatedCategoriesRoute: AuthenticatedCategoriesRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
+  AuthenticatedAspirationsAspirationIdRoute:
+    AuthenticatedAspirationsAspirationIdRoute,
 }
 
 const AuthenticatedRouteWithChildren = AuthenticatedRoute._addFileChildren(

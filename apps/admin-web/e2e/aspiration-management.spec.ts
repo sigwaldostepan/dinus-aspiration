@@ -86,9 +86,9 @@ test("category filter narrows the table", async ({ page }) => {
 	await expect(rowOf(page, "approve")).toHaveCount(0);
 });
 
-test("moderation filter shows only needs-review rows", async ({ page }) => {
-	await page.getByLabel("Filter status moderasi").selectOption("needs_review");
-	await expect(rowOf(page, "review")).toBeVisible();
+test("moderation filter shows only rejected rows", async ({ page }) => {
+	await page.getByLabel("Filter status moderasi").selectOption("rejected");
+	await expect(rowOf(page, "reject")).toBeVisible();
 	await expect(rowOf(page, "approve")).toHaveCount(0);
 });
 
@@ -150,6 +150,22 @@ test("rejecting requires a reason and a note", async ({ page }) => {
 		.getByLabel("Catatan untuk Mahasiswa *")
 		.fill("Sudah ada aspirasi serupa.");
 	await expect(submit).toBeEnabled();
+});
+
+test("title opens the aspiration detail page", async ({ page }) => {
+	await searchTitle(page, "approve");
+	await rowOf(page, "approve")
+		.getByRole("link", { name: titleOf("approve") })
+		.click();
+
+	await expect(page).toHaveURL(/\/aspirations\/[0-9a-f-]{36}$/);
+	await expect(page.getByRole("heading", { name: "Detail Aspirasi" })).toBeVisible();
+	await expect(
+		page.getByRole("heading", { name: titleOf("approve") }),
+	).toBeVisible();
+	await expect(
+		page.getByRole("button", { name: "Setujui dan Publikasikan" }),
+	).toBeVisible();
 });
 
 test("rejecting an aspiration marks it rejected", async ({ page }) => {

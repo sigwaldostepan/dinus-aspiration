@@ -9,6 +9,7 @@ import {
 	TableHeader,
 	TableRow,
 } from "@dinus-aspiration/ui/components/table";
+import { Link } from "@tanstack/react-router";
 import {
 	Check,
 	ChevronLeft,
@@ -43,7 +44,6 @@ const tabs: { key: Tab; label: string }[] = [
 	{ key: "pending_moderation", label: "Menunggu Moderasi" },
 	{ key: "published", label: "Dipublikasikan" },
 	{ key: "rejected", label: "Ditolak" },
-	{ key: "needs_review", label: "Perlu Pemeriksaan" },
 ];
 
 const selectClass =
@@ -56,7 +56,6 @@ function countFor(tab: Tab, counts: AspirationCounts | undefined) {
 		pending_moderation: counts.pendingModeration,
 		published: counts.published,
 		rejected: counts.rejected,
-		needs_review: counts.needsReview,
 	}[tab];
 }
 
@@ -160,7 +159,7 @@ export function AspirationManagementPage({
 			</header>
 
 			<section
-				className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-5"
+				className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-4"
 				aria-label="Ringkasan aspirasi"
 			>
 				<SummaryCard
@@ -186,12 +185,6 @@ export function AspirationManagementPage({
 					value={data?.counts.rejected ?? 0}
 					tone="danger"
 					icon={X}
-				/>
-				<SummaryCard
-					label="Perlu Pemeriksaan"
-					value={data?.counts.needsReview ?? 0}
-					tone="action"
-					icon={Search}
 				/>
 			</section>
 
@@ -266,7 +259,6 @@ export function AspirationManagementPage({
 						<option value="pending_moderation">Menunggu Moderasi</option>
 						<option value="published">Dipublikasikan</option>
 						<option value="rejected">Ditolak</option>
-						<option value="needs_review">Perlu Pemeriksaan</option>
 					</select>
 					<select
 						aria-label="Filter status penanganan"
@@ -331,9 +323,13 @@ export function AspirationManagementPage({
 							data.items.map((item) => (
 								<TableRow key={item.id}>
 									<TableCell className="max-w-[340px] px-4 py-2.5 whitespace-normal">
-										<p className="truncate font-heading text-[11.5px] font-semibold text-foreground">
+										<Link
+											to="/aspirations/$aspirationId"
+											params={{ aspirationId: item.id }}
+											className="block truncate font-heading text-[11.5px] font-semibold text-foreground hover:text-brand hover:underline"
+										>
 											{item.title}
-										</p>
+										</Link>
 										<p className="text-[9.5px] text-muted-foreground">
 											{item.isAnonymous
 												? "Anonim"

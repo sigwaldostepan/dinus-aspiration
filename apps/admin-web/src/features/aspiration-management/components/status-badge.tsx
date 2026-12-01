@@ -16,11 +16,6 @@ const moderationStyles = {
 		className: "bg-destructive-soft text-destructive-strong",
 		dot: "bg-destructive",
 	},
-	needs_review: {
-		label: "Perlu Pemeriksaan",
-		className: "bg-info-soft text-info-strong",
-		dot: "bg-info",
-	},
 } satisfies Record<ModerationStatus, unknown>;
 
 const handlingStyles = {

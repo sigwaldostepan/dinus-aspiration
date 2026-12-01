@@ -1,8 +1,4 @@
-export type ModerationStatus =
-	| "pending_moderation"
-	| "published"
-	| "rejected"
-	| "needs_review";
+export type ModerationStatus = "pending_moderation" | "published" | "rejected";
 
 export type HandlingStatus =
 	| "accepted"
@@ -34,7 +30,6 @@ export type AspirationCounts = {
 	pendingModeration: number;
 	published: number;
 	rejected: number;
-	needsReview: number;
 };
 
 export type AspirationList = {
@@ -44,6 +39,20 @@ export type AspirationList = {
 	page: number;
 	pageSize: number;
 	counts: AspirationCounts;
+};
+
+export type AspirationAttachment = {
+	id: string;
+	name: string;
+	type: string;
+	size: number;
+	url: string;
+};
+
+export type AspirationDetail = AdminAspiration & {
+	attachments: AspirationAttachment[];
+	officialResponse: string | null;
+	officialResponseAt: string | null;
 };
 
 export type AspirationFilters = {

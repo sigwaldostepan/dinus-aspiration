@@ -1,5 +1,14 @@
 import { api } from "#/lib/api";
-import type { AspirationFilters, AspirationList } from "./types";
+import type {
+	AspirationDetail,
+	AspirationFilters,
+	AspirationList,
+	HandlingStatus,
+} from "./types";
+
+export function getAspiration(id: string) {
+	return api<AspirationDetail>(`/admin/aspirations/${id}`);
+}
 
 export function listAspirations(filters: AspirationFilters) {
 	const params = new URLSearchParams();
@@ -23,5 +32,19 @@ export function rejectAspiration(id: string, reason: string) {
 	return api<void>(`/admin/aspirations/${id}/reject`, {
 		method: "POST",
 		body: JSON.stringify({ reason }),
+	});
+}
+
+export function updateHandling(id: string, handlingStatus: HandlingStatus) {
+	return api<void>(`/admin/aspirations/${id}/handling`, {
+		method: "PATCH",
+		body: JSON.stringify({ handlingStatus }),
+	});
+}
+
+export function saveOfficialResponse(id: string, text: string) {
+	return api<void>(`/admin/aspirations/${id}/response`, {
+		method: "PUT",
+		body: JSON.stringify({ text }),
 	});
 }
