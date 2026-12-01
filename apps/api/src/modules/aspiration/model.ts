@@ -56,7 +56,12 @@ export const AspirationModel = {
 	}),
 	confirmParams: t.Object({ id: t.String({ format: "uuid" }) }),
 	categories: t.Array(category),
-	list: t.Array(aspiration),
+	list: t.Array(
+		t.Intersect([
+			aspiration,
+			t.Object({ voteCount: t.Number(), commentCount: t.Number() }),
+		]),
+	),
 	message: t.Object({ message: t.String() }),
 } as const;
 

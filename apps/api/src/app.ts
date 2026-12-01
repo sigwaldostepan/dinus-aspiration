@@ -5,6 +5,7 @@ import { adminAspiration } from "./modules/admin-aspiration";
 import { adminCategory } from "./modules/admin-category";
 import { adminAuth, auth } from "./modules/auth";
 import { aspiration } from "./modules/aspiration";
+import { aspirationEngagement } from "./modules/aspiration-engagement";
 import { health } from "./modules/health";
 
 export const app = new Elysia()
@@ -14,5 +15,6 @@ export const app = new Elysia()
 	.use(auth)
 	.use(adminAuth)
 	.use(aspiration)
+	.use(aspirationEngagement)
 	.use(adminAspiration)
 	.use(adminCategory);

@@ -1,4 +1,5 @@
 import {
+	GetObjectCommand,
 	HeadObjectCommand,
 	NotFound,
 	PutObjectCommand,
@@ -19,6 +20,19 @@ export const s3 = new S3Client({
 });
 
 const UPLOAD_URL_TTL_SECONDS = 5 * 60;
+const DOWNLOAD_URL_TTL_SECONDS = 5 * 60;
+
+export function createDownloadUrl(values: { key: string; fileName: string }) {
+	return getSignedUrl(
+		s3,
+		new GetObjectCommand({
+			Bucket: env.S3_BUCKET,
+			Key: values.key,
+			ResponseContentDisposition: `inline; filename="${values.fileName.replace(/["\\]/g, "_")}"`,
+		}),
+		{ expiresIn: DOWNLOAD_URL_TTL_SECONDS },
+	);
+}
 
 export function createUploadUrl(values: {
 	key: string;

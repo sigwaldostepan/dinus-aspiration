@@ -108,6 +108,16 @@ export const auth = authRoutes("web", "/auth").post(
 );
 export const adminAuth = authRoutes("admin", "/admin/auth");
 
+// Resolves the signed-in user when present; anonymous requests get `viewerId: undefined`.
+export function optionalSession(app: SessionApp) {
+	return new Elysia({ name: `optional-session-${app}` })
+		.resolve(async ({ cookie }) => {
+			const session = await AuthService.resolve(app, readToken(cookie, app));
+			return { viewerId: session?.user.id };
+		})
+		.as("scoped");
+}
+
 // Mount with .use(requireSession("web")) on any module that needs a signed-in user.
 export function requireSession(app: SessionApp, role?: "admin") {
 	return new Elysia({

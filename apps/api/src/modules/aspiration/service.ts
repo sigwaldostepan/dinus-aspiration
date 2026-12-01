@@ -106,6 +106,8 @@ export abstract class AspirationService {
 				size: item.sizeBytes,
 			})),
 			createdAt: row.aspiration.createdAt.toISOString(),
+			voteCount: row.voteCount,
+			commentCount: row.commentCount,
 		}));
 	}
 }
