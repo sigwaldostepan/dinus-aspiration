@@ -4,7 +4,6 @@ export const moderationStatus = t.Union([
 	t.Literal("pending_moderation"),
 	t.Literal("published"),
 	t.Literal("rejected"),
-	t.Literal("needs_review"),
 ]);
 
 export const handlingStatus = t.Union([
@@ -33,12 +32,35 @@ const aspiration = t.Object({
 	createdAt: t.String(),
 });
 
+const detail = t.Object({
+	id: t.String(),
+	title: t.String(),
+	description: t.String(),
+	category,
+	authorName: t.Nullable(t.String()),
+	isAnonymous: t.Boolean(),
+	moderationStatus,
+	handlingStatus: t.Nullable(handlingStatus),
+	rejectionReason: t.Nullable(t.String()),
+	attachments: t.Array(
+		t.Object({
+			id: t.String(),
+			name: t.String(),
+			type: t.String(),
+			size: t.Number(),
+			url: t.String(),
+		}),
+	),
+	officialResponse: t.Nullable(t.String()),
+	officialResponseAt: t.Nullable(t.String()),
+	createdAt: t.String(),
+});
+
 const counts = t.Object({
 	all: t.Number(),
 	pendingModeration: t.Number(),
 	published: t.Number(),
 	rejected: t.Number(),
-	needsReview: t.Number(),
 });
 
 export const AdminAspirationModel = {
@@ -59,9 +81,14 @@ export const AdminAspirationModel = {
 		pageSize: t.Number(),
 		counts,
 	}),
+	detail,
 	idParams: t.Object({ id: t.String({ format: "uuid" }) }),
 	reject: t.Object({
 		reason: t.String({ minLength: 1, maxLength: 1000, pattern: "\\S" }),
+	}),
+	handling: t.Object({ handlingStatus: handlingStatus }),
+	officialResponse: t.Object({
+		text: t.String({ minLength: 1, maxLength: 1000, pattern: "\\S" }),
 	}),
 	message: t.Object({ message: t.String() }),
 } as const;
@@ -69,3 +96,5 @@ export const AdminAspirationModel = {
 export type AdminAspirationListQuery = UnwrapSchema<
 	typeof AdminAspirationModel.listQuery
 >;
+
+export type HandlingStatus = UnwrapSchema<typeof handlingStatus>;

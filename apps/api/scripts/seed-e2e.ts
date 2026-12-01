@@ -107,8 +107,9 @@ async function seed(password: string) {
 			...base,
 			categoryId: tujuan,
 			title: title("review"),
-			moderationStatus: "needs_review",
+			moderationStatus: "published",
 			handlingStatus: "in_progress",
+			publishedAt: new Date(),
 		},
 		{
 			...base,

@@ -13,6 +13,15 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 			403: AdminAspirationModel.message,
 		},
 	})
+	.get("/:id", async ({ params }) => AdminAspirationService.detail(params.id), {
+		params: AdminAspirationModel.idParams,
+		response: {
+			200: AdminAspirationModel.detail,
+			401: AdminAspirationModel.message,
+			403: AdminAspirationModel.message,
+			404: AdminAspirationModel.message,
+		},
+	})
 	.post(
 		"/:id/approve",
 		async ({ params, set }) => {
@@ -26,6 +35,7 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 				401: AdminAspirationModel.message,
 				403: AdminAspirationModel.message,
 				404: AdminAspirationModel.message,
+				422: AdminAspirationModel.message,
 			},
 		},
 	)
@@ -38,6 +48,50 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 		{
 			params: AdminAspirationModel.idParams,
 			body: AdminAspirationModel.reject,
+			response: {
+				204: t.Void(),
+				401: AdminAspirationModel.message,
+				403: AdminAspirationModel.message,
+				404: AdminAspirationModel.message,
+				422: AdminAspirationModel.message,
+			},
+		},
+	)
+	.patch(
+		"/:id/handling",
+		async ({ body, params, session, set }) => {
+			await AdminAspirationService.updateHandling(
+				params.id,
+				body.handlingStatus,
+				session.id,
+			);
+			set.status = 204;
+		},
+		{
+			params: AdminAspirationModel.idParams,
+			body: AdminAspirationModel.handling,
+			response: {
+				204: t.Void(),
+				401: AdminAspirationModel.message,
+				403: AdminAspirationModel.message,
+				404: AdminAspirationModel.message,
+				422: AdminAspirationModel.message,
+			},
+		},
+	)
+	.put(
+		"/:id/response",
+		async ({ body, params, session, set }) => {
+			await AdminAspirationService.saveOfficialResponse(
+				params.id,
+				body.text,
+				session.id,
+			);
+			set.status = 204;
+		},
+		{
+			params: AdminAspirationModel.idParams,
+			body: AdminAspirationModel.officialResponse,
 			response: {
 				204: t.Void(),
 				401: AdminAspirationModel.message,
