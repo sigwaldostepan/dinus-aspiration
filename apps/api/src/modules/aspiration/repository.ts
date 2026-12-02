@@ -61,6 +61,8 @@ export abstract class AspirationRepository {
 					title: values.title,
 					description: values.description,
 					isAnonymous: values.isAnonymous,
+					handlingStatus: "accepted",
+					publishedAt: new Date(),
 				})
 				.returning();
 

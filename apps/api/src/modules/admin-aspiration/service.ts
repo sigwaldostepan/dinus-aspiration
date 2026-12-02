@@ -1,15 +1,12 @@
 import { status } from "elysia";
 import { createDownloadUrl } from "../../infra/storage/s3";
-import type { AdminAspirationListQuery, HandlingStatus } from "./model";
+import type {
+	ActiveHandlingStatus,
+	AdminAspirationListQuery,
+} from "./model";
 import { AdminAspirationRepository } from "./repository";
 
 const NOT_FOUND = { message: "Aspirasi tidak ditemukan." } as const;
-const NOT_PUBLISHED = {
-	message: "Penanganan hanya dapat diperbarui setelah aspirasi dipublikasikan.",
-} as const;
-const ALREADY_PUBLISHED = {
-	message: "Aspirasi sudah dipublikasikan.",
-} as const;
 
 function maskName(name: string) {
 	return name
@@ -41,7 +38,6 @@ export abstract class AdminAspirationService {
 					? null
 					: maskName(row.authorName),
 				isAnonymous: row.aspiration.isAnonymous,
-				moderationStatus: row.aspiration.moderationStatus,
 				handlingStatus: row.aspiration.handlingStatus,
 				rejectionReason: row.aspiration.rejectionReason,
 				createdAt: row.aspiration.createdAt.toISOString(),
@@ -81,7 +77,6 @@ export abstract class AdminAspirationService {
 			category: row.category,
 			authorName: row.aspiration.isAnonymous ? null : maskName(row.authorName),
 			isAnonymous: row.aspiration.isAnonymous,
-			moderationStatus: row.aspiration.moderationStatus,
 			handlingStatus: row.aspiration.handlingStatus,
 			rejectionReason: row.aspiration.rejectionReason,
 			attachments,
@@ -89,30 +84,32 @@ export abstract class AdminAspirationService {
 		};
 	}
 
-	static async approve(id: string) {
-		const current = await AdminAspirationRepository.findModerationStatus(id);
-		if (!current) throw status(404, NOT_FOUND);
-		if (current === "published") throw status(422, ALREADY_PUBLISHED);
-
-		await AdminAspirationRepository.approve(id);
-	}
-
-	static async reject(id: string, reason: string) {
-		const trimmed = reason.trim();
-		if (!(await AdminAspirationRepository.reject(id, trimmed)))
+	static async reject(id: string, reason: string, actorId: string) {
+		if (
+			!(await AdminAspirationRepository.updateHandling(
+				id,
+				"rejected",
+				reason.trim(),
+				actorId,
+			))
+		)
 			throw status(404, NOT_FOUND);
 	}
 
 	static async updateHandling(
 		id: string,
-		handlingStatus: HandlingStatus,
+		handlingStatus: ActiveHandlingStatus,
 		actorId: string,
 	) {
-		const current = await AdminAspirationRepository.findModerationStatus(id);
-		if (!current) throw status(404, NOT_FOUND);
-		if (current !== "published") throw status(422, NOT_PUBLISHED);
-
-		await AdminAspirationRepository.updateHandling(id, handlingStatus, actorId);
+		if (
+			!(await AdminAspirationRepository.updateHandling(
+				id,
+				handlingStatus,
+				null,
+				actorId,
+			))
+		)
+			throw status(404, NOT_FOUND);
 	}
 
 	static async saveOfficialResponse(id: string, text: string, actorId: string) {

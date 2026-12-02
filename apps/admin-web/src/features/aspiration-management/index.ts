@@ -5,5 +5,4 @@ export type {
 	AspirationCounts,
 	AspirationList,
 	HandlingStatus,
-	ModerationStatus,
 } from "./types";

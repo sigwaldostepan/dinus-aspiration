@@ -17,8 +17,7 @@ export type Aspiration = {
 	description: string;
 	isAnonymous: boolean;
 	category: AspirationCategory;
-	moderationStatus: string;
-	handlingStatus: string | null;
+	handlingStatus: string;
 	rejectionReason: string | null;
 	attachments: AspirationAttachment[];
 	createdAt: string;

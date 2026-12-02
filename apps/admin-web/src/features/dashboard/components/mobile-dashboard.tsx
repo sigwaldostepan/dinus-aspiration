@@ -56,9 +56,7 @@ export function MobileDashboard() {
 					size="sm"
 					className="h-7 bg-action-strong px-2.5 text-[9px] hover:bg-action-strong/90"
 				>
-					<Link to="/aspirations" search={{ moderation: "pending_moderation" }}>
-						Tinjau
-					</Link>
+					<Link to="/aspirations">Tinjau</Link>
 				</Button>
 			</div>
 

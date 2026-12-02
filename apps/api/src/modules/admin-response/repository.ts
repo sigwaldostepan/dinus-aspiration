@@ -8,6 +8,7 @@ import {
 	ilike,
 	isNotNull,
 	isNull,
+	ne,
 	or,
 	type SQL,
 	sql,
@@ -23,7 +24,7 @@ import {
 } from "../../infra/database/schema";
 import type { AdminResponseListQuery, ResponseTab } from "./model";
 
-const published = eq(aspirations.moderationStatus, "published");
+const published = ne(aspirations.handlingStatus, "rejected");
 
 const unanswered = or(
 	isNull(aspirations.handlingStatus),

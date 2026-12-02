@@ -1,0 +1,1 @@
+ALTER TYPE "public"."aspiration_handling_status" ADD VALUE 'rejected';

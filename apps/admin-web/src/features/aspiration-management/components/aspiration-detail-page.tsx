@@ -4,11 +4,9 @@ import { Link } from "@tanstack/react-router";
 import {
 	ArrowLeft,
 	Ban,
-	CircleCheck,
 	ExternalLink,
 	FileText,
 	Image,
-	Lock,
 	MessageSquare,
 	Paperclip,
 	Shield,
@@ -16,12 +14,11 @@ import {
 import { useEffect, useState } from "react";
 import { formatDate } from "#/lib/format";
 import { getAspiration, saveOfficialResponse, updateHandling } from "../api";
-import type { AspirationDetail, HandlingStatus } from "../types";
-import { ApproveDialog } from "./approve-dialog";
+import type { ActiveHandlingStatus, AspirationDetail } from "../types";
 import { RejectDialog } from "./reject-dialog";
-import { ModerationBadge } from "./status-badge";
+import { HandlingBadge } from "./status-badge";
 
-const HANDLING_OPTIONS: { key: HandlingStatus; label: string }[] = [
+const HANDLING_OPTIONS: { key: ActiveHandlingStatus; label: string }[] = [
 	{ key: "accepted", label: "Diterima" },
 	{ key: "under_review", label: "Dalam Peninjauan" },
 	{ key: "in_progress", label: "Sedang Diproses" },
@@ -49,14 +46,11 @@ export function AspirationDetailPage({
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [refresh, setRefresh] = useState(0);
-	const [approveTarget, setApproveTarget] = useState<AspirationDetail | null>(
-		null,
-	);
 	const [rejectTarget, setRejectTarget] = useState<AspirationDetail | null>(
 		null,
 	);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh re-runs the fetch after approve/reject
+	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh re-runs the fetch after reject
 	useEffect(() => {
 		let cancelled = false;
 		setLoading(true);
@@ -79,7 +73,6 @@ export function AspirationDetailPage({
 	}, [aspirationId, refresh]);
 
 	function reload() {
-		setApproveTarget(null);
 		setRejectTarget(null);
 		setRefresh((value) => value + 1);
 	}
@@ -103,7 +96,7 @@ export function AspirationDetailPage({
 		);
 	}
 
-	const isPublished = data.moderationStatus === "published";
+	const isRejected = data.handlingStatus === "rejected";
 	const authorLabel = data.isAnonymous
 		? "Anonim"
 		: (data.authorName ?? "Anonim");
@@ -137,7 +130,7 @@ export function AspirationDetailPage({
 									<span className="size-1 rounded-full bg-brand" />
 									{data.category.name}
 								</span>
-								<ModerationBadge status={data.moderationStatus} />
+								<HandlingBadge status={data.handlingStatus} />
 							</div>
 							<h2 className="font-heading text-[17px] leading-snug font-bold text-foreground">
 								{data.title}
@@ -222,50 +215,36 @@ export function AspirationDetailPage({
 						<div className="flex flex-col gap-3 p-[18px]">
 							<div className="flex items-center justify-between gap-2">
 								<div className="flex items-center gap-2">
-									<span className="grid size-6 place-items-center rounded-md bg-warning-soft text-warning">
+									<span className="grid size-6 place-items-center rounded-md bg-destructive-soft text-destructive">
 										<Shield className="size-3.5" />
 									</span>
 									<h3 className="font-heading text-[13px] font-bold text-foreground">
-										Moderasi Pengajuan
+										Penolakan
 									</h3>
 								</div>
-								<ModerationBadge status={data.moderationStatus} />
 							</div>
-							<p className="text-[11px] leading-relaxed text-muted-foreground">
-								{isPublished
-									? "Aspirasi sudah dipublikasikan."
-									: "Aspirasi belum dipublikasikan. Tinjau kelayakan sebelum ditampilkan ke publik."}
-							</p>
-							{data.rejectionReason && (
+							{isRejected && data.rejectionReason && (
 								<p className="rounded-lg bg-destructive-soft px-3 py-2 text-[11px] text-destructive-strong">
 									Alasan penolakan: {data.rejectionReason}
 								</p>
 							)}
-							{!isPublished && (
-								<Button
-									className="h-9 w-full gap-2 rounded-[10px] bg-brand text-sm text-white hover:bg-brand/90"
-									onClick={() => setApproveTarget(data)}
-								>
-									<CircleCheck className="size-3.5" />
-									Setujui dan Publikasikan
-								</Button>
-							)}
 							<Button
 								className="h-9 w-full gap-2 rounded-[10px] bg-destructive-soft text-sm text-destructive hover:bg-destructive-soft/80"
+								disabled={isRejected}
 								onClick={() => setRejectTarget(data)}
 							>
 								<Ban className="size-3.5" />
-								Tolak Aspirasi
+								{isRejected ? "Sudah Ditolak" : "Tolak Aspirasi"}
 							</Button>
 							<p className="text-[10px] leading-relaxed text-muted-foreground">
 								Penolakan memerlukan alasan yang akan ditampilkan kepada pemilik
-								aspirasi.
+								aspirasi. Status dapat diubah kembali di bagian Penanganan.
 							</p>
 						</div>
 					</Card>
 
 					<HandlingCard
-						key={`${data.moderationStatus}-${data.handlingStatus}`}
+						key={data.handlingStatus}
 						aspiration={data}
 						onSaved={reload}
 					/>
@@ -278,13 +257,6 @@ export function AspirationDetailPage({
 				</div>
 			</div>
 
-			<ApproveDialog
-				aspiration={approveTarget}
-				onOpenChange={(open) => {
-					if (!open) setApproveTarget(null);
-				}}
-				onApproved={reload}
-			/>
 			<RejectDialog
 				aspiration={rejectTarget}
 				onOpenChange={(open) => {
@@ -302,16 +274,16 @@ type CardProps = {
 };
 
 function HandlingCard({ aspiration, onSaved }: CardProps) {
-	const isPublished = aspiration.moderationStatus === "published";
-	const [selected, setSelected] = useState<HandlingStatus | null>(
-		aspiration.handlingStatus,
+	const [selected, setSelected] = useState<ActiveHandlingStatus>(
+		aspiration.handlingStatus === "rejected"
+			? "accepted"
+			: aspiration.handlingStatus,
 	);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const changed = selected !== aspiration.handlingStatus;
 
 	async function handleSave() {
-		if (!selected) return;
 		setBusy(true);
 		setError(null);
 		const result = await updateHandling(aspiration.id, selected);
@@ -335,18 +307,7 @@ function HandlingCard({ aspiration, onSaved }: CardProps) {
 							Penanganan
 						</h3>
 					</div>
-					{!isPublished && (
-						<span className="inline-flex items-center gap-1 rounded-full bg-muted px-2 py-0.5 text-[10px] font-semibold text-muted-foreground">
-							<Lock className="size-2.5" />
-							Terkunci
-						</span>
-					)}
 				</div>
-				{!isPublished && (
-					<p className="text-[11px] text-muted-foreground">
-						Penanganan dapat diperbarui setelah aspirasi dipublikasikan.
-					</p>
-				)}
 				<div className="flex flex-col gap-1">
 					{HANDLING_OPTIONS.map((option) => {
 						const checked = selected === option.key;
@@ -364,7 +325,7 @@ function HandlingCard({ aspiration, onSaved }: CardProps) {
 									name={`handling-status-${aspiration.id}`}
 									value={option.key}
 									checked={checked}
-									disabled={!isPublished || busy}
+									disabled={busy}
 									onChange={() => setSelected(option.key)}
 									className="size-3 accent-brand"
 								/>
@@ -381,7 +342,7 @@ function HandlingCard({ aspiration, onSaved }: CardProps) {
 				<Button
 					variant="outline"
 					className="h-9 w-full gap-2 rounded-[10px] text-sm text-foreground"
-					disabled={!isPublished || !changed || busy}
+					disabled={!changed || busy}
 					onClick={handleSave}
 				>
 					{busy ? "Menyimpan..." : "Perbarui Status"}

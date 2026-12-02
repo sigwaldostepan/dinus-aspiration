@@ -1,16 +1,15 @@
 import { t, type UnwrapSchema } from "elysia";
 
-export const moderationStatus = t.Union([
-	t.Literal("pending_moderation"),
-	t.Literal("published"),
-	t.Literal("rejected"),
-]);
-
-export const handlingStatus = t.Union([
+const activeHandlingStatus = t.Union([
 	t.Literal("accepted"),
 	t.Literal("under_review"),
 	t.Literal("in_progress"),
 	t.Literal("completed"),
+]);
+
+export const handlingStatus = t.Union([
+	activeHandlingStatus,
+	t.Literal("rejected"),
 ]);
 
 const category = t.Object({
@@ -26,8 +25,7 @@ const aspiration = t.Object({
 	category,
 	authorName: t.Nullable(t.String()),
 	isAnonymous: t.Boolean(),
-	moderationStatus,
-	handlingStatus: t.Nullable(handlingStatus),
+	handlingStatus,
 	rejectionReason: t.Nullable(t.String()),
 	createdAt: t.String(),
 });
@@ -39,8 +37,7 @@ const detail = t.Object({
 	category,
 	authorName: t.Nullable(t.String()),
 	isAnonymous: t.Boolean(),
-	moderationStatus,
-	handlingStatus: t.Nullable(handlingStatus),
+	handlingStatus,
 	rejectionReason: t.Nullable(t.String()),
 	attachments: t.Array(
 		t.Object({
@@ -58,8 +55,6 @@ const detail = t.Object({
 
 const counts = t.Object({
 	all: t.Number(),
-	pendingModeration: t.Number(),
-	published: t.Number(),
 	rejected: t.Number(),
 });
 
@@ -67,7 +62,6 @@ export const AdminAspirationModel = {
 	listQuery: t.Object({
 		q: t.Optional(t.String({ maxLength: 120 })),
 		categoryId: t.Optional(t.String({ format: "uuid" })),
-		moderation: t.Optional(moderationStatus),
 		handling: t.Optional(handlingStatus),
 		sort: t.Optional(t.Union([t.Literal("newest"), t.Literal("oldest")])),
 		page: t.Optional(t.Numeric({ minimum: 1 })),
@@ -86,7 +80,7 @@ export const AdminAspirationModel = {
 	reject: t.Object({
 		reason: t.String({ minLength: 1, maxLength: 1000, pattern: "\\S" }),
 	}),
-	handling: t.Object({ handlingStatus: handlingStatus }),
+	handling: t.Object({ handlingStatus: activeHandlingStatus }),
 	officialResponse: t.Object({
 		text: t.String({ minLength: 1, maxLength: 1000, pattern: "\\S" }),
 	}),
@@ -98,3 +92,5 @@ export type AdminAspirationListQuery = UnwrapSchema<
 >;
 
 export type HandlingStatus = UnwrapSchema<typeof handlingStatus>;
+
+export type ActiveHandlingStatus = UnwrapSchema<typeof activeHandlingStatus>;

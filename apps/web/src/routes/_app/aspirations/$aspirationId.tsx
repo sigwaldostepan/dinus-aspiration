@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
 import { AspirationDetail, getAspirationDetail } from "#/features/aspiration";
 
@@ -13,15 +13,17 @@ export const Route = createFileRoute("/_app/aspirations/$aspirationId")({
 
 function AspirationDetailPage() {
 	const { aspiration } = Route.useLoaderData();
+	const router = useRouter();
 	return (
 		<div className="mx-auto w-full max-w-6xl px-6 py-8">
-			<Link
-				to="/aspirations"
+			<button
+				type="button"
+				onClick={() => router.history.back()}
 				className="mb-4 inline-flex items-center gap-1 text-sm text-action-strong hover:underline"
 			>
 				<ArrowLeft className="size-4" />
-				Kembali ke Jelajahi Aspirasi
-			</Link>
+				Kembali
+			</button>
 			<AspirationDetail aspiration={aspiration} />
 		</div>
 	);

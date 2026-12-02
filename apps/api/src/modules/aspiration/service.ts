@@ -64,7 +64,6 @@ export abstract class AspirationService {
 				description: aspiration.description,
 				isAnonymous: aspiration.isAnonymous,
 				category,
-				moderationStatus: aspiration.moderationStatus,
 				handlingStatus: aspiration.handlingStatus,
 				rejectionReason: aspiration.rejectionReason,
 				attachments: [],
@@ -96,7 +95,6 @@ export abstract class AspirationService {
 			description: row.aspiration.description,
 			isAnonymous: row.aspiration.isAnonymous,
 			category: row.category,
-			moderationStatus: row.aspiration.moderationStatus,
 			handlingStatus: row.aspiration.handlingStatus,
 			rejectionReason: row.aspiration.rejectionReason,
 			attachments: row.attachments.map((item) => ({

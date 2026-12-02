@@ -66,7 +66,7 @@ beforeAll(async () => {
 			categoryId,
 			title: "Engagement",
 			description: "Deskripsi",
-			moderationStatus: "published",
+			handlingStatus: "accepted",
 			publishedAt: new Date(),
 		})
 		.returning({ id: aspirations.id });
@@ -82,23 +82,25 @@ afterAll(async () => {
 });
 
 describe("published list", () => {
-	test("only published aspirations are listed", async () => {
-		const [pending] = await db
+	test("rejected aspirations are not listed", async () => {
+		const [rejected] = await db
 			.insert(aspirations)
 			.values({
 				userId,
 				categoryId,
-				title: `Pending ${RUN_ID}`,
+				title: `Rejected ${RUN_ID}`,
 				description: "Deskripsi",
-				moderationStatus: "pending_moderation",
+				handlingStatus: "rejected",
+				rejectionReason: "Duplikat.",
+				publishedAt: new Date(),
 			})
 			.returning({ id: aspirations.id });
 
 		const res = await request(`/aspirations/published?q=${RUN_ID}`);
 		const body = (await res.json()) as { items: { id: string }[] };
-		expect(body.items.map((item) => item.id)).not.toContain(pending.id);
+		expect(body.items.map((item) => item.id)).not.toContain(rejected.id);
 
-		await db.delete(aspirations).where(inArray(aspirations.id, [pending.id]));
+		await db.delete(aspirations).where(inArray(aspirations.id, [rejected.id]));
 	});
 
 	test("handling 'none' returns aspirations without handling status", async () => {

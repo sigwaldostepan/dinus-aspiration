@@ -1,10 +1,10 @@
-export type ModerationStatus = "pending_moderation" | "published" | "rejected";
-
-export type HandlingStatus =
+export type ActiveHandlingStatus =
 	| "accepted"
 	| "under_review"
 	| "in_progress"
 	| "completed";
+
+export type HandlingStatus = ActiveHandlingStatus | "rejected";
 
 export type AspirationCategory = {
 	id: string;
@@ -19,16 +19,13 @@ export type AdminAspiration = {
 	category: AspirationCategory;
 	authorName: string | null;
 	isAnonymous: boolean;
-	moderationStatus: ModerationStatus;
-	handlingStatus: HandlingStatus | null;
+	handlingStatus: HandlingStatus;
 	rejectionReason: string | null;
 	createdAt: string;
 };
 
 export type AspirationCounts = {
 	all: number;
-	pendingModeration: number;
-	published: number;
 	rejected: number;
 };
 
@@ -58,7 +55,6 @@ export type AspirationDetail = AdminAspiration & {
 export type AspirationFilters = {
 	q?: string;
 	categoryId?: string;
-	moderation?: ModerationStatus;
 	handling?: HandlingStatus;
 	sort?: "newest" | "oldest";
 	page?: number;

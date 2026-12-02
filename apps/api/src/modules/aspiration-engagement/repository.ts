@@ -8,6 +8,7 @@ import {
 	inArray,
 	isNotNull,
 	isNull,
+	ne,
 	or,
 	type SQL,
 	sql,
@@ -39,6 +40,8 @@ export type PublishedListQuery = {
 	pageSize: number;
 };
 
+const publicAspiration = ne(aspirations.handlingStatus, "rejected");
+
 const voteTotals = db
 	.select({
 		aspirationId: aspirationVotes.aspirationId,
@@ -69,7 +72,7 @@ function handlingFilter(handling: PublishedListQuery["handling"]) {
 export abstract class AspirationEngagementRepository {
 	static async listPublished(query: PublishedListQuery) {
 		const conditions: (SQL | undefined)[] = [
-			eq(aspirations.moderationStatus, "published"),
+			publicAspiration,
 			query.q ? ilike(aspirations.title, `%${query.q}%`) : undefined,
 			query.categoryIds.length
 				? inArray(aspirations.categoryId, query.categoryIds)
@@ -139,7 +142,7 @@ export abstract class AspirationEngagementRepository {
 				aspirations,
 				and(
 					eq(aspirations.categoryId, aspirationCategories.id),
-					eq(aspirations.moderationStatus, "published"),
+					publicAspiration,
 				),
 			)
 			.where(eq(aspirationCategories.active, true))
@@ -165,12 +168,7 @@ export abstract class AspirationEngagementRepository {
 				eq(aspirationCategories.id, aspirations.categoryId),
 			)
 			.innerJoin(users, eq(users.id, aspirations.userId))
-			.where(
-				and(
-					eq(aspirations.id, id),
-					eq(aspirations.moderationStatus, "published"),
-				),
-			)
+			.where(and(eq(aspirations.id, id), publicAspiration))
 			.limit(1);
 		return row ?? null;
 	}

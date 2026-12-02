@@ -1,4 +1,4 @@
-import { and, asc, eq, isNull } from "drizzle-orm";
+import { and, asc, eq, isNull, ne } from "drizzle-orm";
 import { db } from "../../infra/database/database";
 import {
 	aiTopics,
@@ -21,7 +21,7 @@ export abstract class AiTopicRepository {
 			)
 			.where(
 				and(
-					eq(aspirations.moderationStatus, "published"),
+					ne(aspirations.handlingStatus, "rejected"),
 					isNull(aspirationTopics.aspirationId),
 				),
 			)

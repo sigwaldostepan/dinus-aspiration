@@ -197,27 +197,16 @@ describe("admin API (e2e)", () => {
 		expect(anonymous?.authorName).toBeNull();
 	});
 
-	test("approve publishes the aspiration", async () => {
-		const list = await request(
-			`/admin/aspirations?q=Untuk%20disetujui`,
-			{},
-			adminCookie,
-		);
-		const body = (await list.json()) as { items: { id: string }[] };
-		const id = body.items[0].id;
-
-		const res = await request(
-			`/admin/aspirations/${id}/approve`,
-			{ method: "POST" },
-			adminCookie,
-		);
-		expect(res.status).toBe(204);
-
+	test("new aspirations are accepted and published on creation", async () => {
 		const [row] = await db
-			.select({ status: aspirations.moderationStatus })
+			.select({
+				handling: aspirations.handlingStatus,
+				publishedAt: aspirations.publishedAt,
+			})
 			.from(aspirations)
-			.where(inArray(aspirations.id, [id]));
-		expect(row.status).toBe("published");
+			.where(inArray(aspirations.id, [approvedAspirationId]));
+		expect(row.handling).toBe("accepted");
+		expect(row.publishedAt).not.toBeNull();
 	});
 
 	test("reject requires a non-empty reason", async () => {
@@ -240,62 +229,34 @@ describe("admin API (e2e)", () => {
 
 		const [row] = await db
 			.select({
-				status: aspirations.moderationStatus,
+				handling: aspirations.handlingStatus,
 				reason: aspirations.rejectionReason,
 			})
 			.from(aspirations)
 			.where(inArray(aspirations.id, [namedAspirationId]));
-		expect(row.status).toBe("rejected");
+		expect(row.handling).toBe("rejected");
 		expect(row.reason).toBe("Duplikat dengan aspirasi lain.");
 	});
 
-	test("approve sets handling to accepted and publishedAt", async () => {
-		const [row] = await db
-			.select({
-				handling: aspirations.handlingStatus,
-				publishedAt: aspirations.publishedAt,
-			})
-			.from(aspirations)
-			.where(inArray(aspirations.id, [approvedAspirationId]));
-		expect(row.handling).toBe("accepted");
-		expect(row.publishedAt).not.toBeNull();
-	});
-
-	test("approving an already published aspiration returns 422", async () => {
+	test("handling endpoint rejects the rejected status", async () => {
 		const res = await request(
-			`/admin/aspirations/${approvedAspirationId}/approve`,
-			{ method: "POST" },
+			`/admin/aspirations/${approvedAspirationId}/handling`,
+			{
+				method: "PATCH",
+				body: JSON.stringify({ handlingStatus: "rejected" }),
+			},
 			adminCookie,
 		);
 		expect(res.status).toBe(422);
 	});
 
-	test("handling can only be updated on a published aspiration", async () => {
-		const blocked = await request(
+	test("a rejected aspiration can move back to an active status and clears its reason", async () => {
+		const res = await request(
 			`/admin/aspirations/${namedAspirationId}/handling`,
 			{
 				method: "PATCH",
-				body: JSON.stringify({ handlingStatus: "completed" }),
+				body: JSON.stringify({ handlingStatus: "under_review" }),
 			},
-			adminCookie,
-		);
-		expect(blocked.status).toBe(422);
-
-		const allowed = await request(
-			`/admin/aspirations/${approvedAspirationId}/handling`,
-			{
-				method: "PATCH",
-				body: JSON.stringify({ handlingStatus: "in_progress" }),
-			},
-			adminCookie,
-		);
-		expect(allowed.status).toBe(204);
-	});
-
-	test("reject on a published aspiration clears publishedAt and handling", async () => {
-		const res = await request(
-			`/admin/aspirations/${approvedAspirationId}/reject`,
-			{ method: "POST", body: JSON.stringify({ reason: "Berubah pikiran." }) },
 			adminCookie,
 		);
 		expect(res.status).toBe(204);
@@ -303,12 +264,26 @@ describe("admin API (e2e)", () => {
 		const [row] = await db
 			.select({
 				handling: aspirations.handlingStatus,
+				reason: aspirations.rejectionReason,
 				publishedAt: aspirations.publishedAt,
 			})
 			.from(aspirations)
-			.where(inArray(aspirations.id, [approvedAspirationId]));
-		expect(row.handling).toBeNull();
-		expect(row.publishedAt).toBeNull();
+			.where(inArray(aspirations.id, [namedAspirationId]));
+		expect(row.handling).toBe("under_review");
+		expect(row.reason).toBeNull();
+		expect(row.publishedAt).not.toBeNull();
+	});
+
+	test("handling can be updated on any aspiration", async () => {
+		const res = await request(
+			`/admin/aspirations/${approvedAspirationId}/handling`,
+			{
+				method: "PATCH",
+				body: JSON.stringify({ handlingStatus: "in_progress" }),
+			},
+			adminCookie,
+		);
+		expect(res.status).toBe(204);
 	});
 
 	test("official response is trimmed and rejects blank text", async () => {

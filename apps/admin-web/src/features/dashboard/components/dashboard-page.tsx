@@ -191,12 +191,7 @@ export function DashboardPage() {
 								size="sm"
 								className="h-8 gap-2 bg-action-strong px-3 text-[10.5px] hover:bg-action-strong/90"
 							>
-								<Link
-									to="/aspirations"
-									search={{ moderation: "pending_moderation" }}
-								>
-									→ Tinjau Sekarang
-								</Link>
+								<Link to="/aspirations">→ Tinjau Sekarang</Link>
 							</Button>
 							<span className="text-[9px] text-brand-soft">
 								{moderationQueue.needsReview} perlu pemeriksaan

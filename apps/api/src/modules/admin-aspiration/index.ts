@@ -23,26 +23,9 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 		},
 	})
 	.post(
-		"/:id/approve",
-		async ({ params, set }) => {
-			await AdminAspirationService.approve(params.id);
-			set.status = 204;
-		},
-		{
-			params: AdminAspirationModel.idParams,
-			response: {
-				204: t.Void(),
-				401: AdminAspirationModel.message,
-				403: AdminAspirationModel.message,
-				404: AdminAspirationModel.message,
-				422: AdminAspirationModel.message,
-			},
-		},
-	)
-	.post(
 		"/:id/reject",
-		async ({ body, params, set }) => {
-			await AdminAspirationService.reject(params.id, body.reason);
+		async ({ body, params, session, set }) => {
+			await AdminAspirationService.reject(params.id, body.reason, session.id);
 			set.status = 204;
 		},
 		{
@@ -53,7 +36,6 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 				401: AdminAspirationModel.message,
 				403: AdminAspirationModel.message,
 				404: AdminAspirationModel.message,
-				422: AdminAspirationModel.message,
 			},
 		},
 	)
@@ -75,7 +57,6 @@ export const adminAspiration = new Elysia({ prefix: "/admin/aspirations" })
 				401: AdminAspirationModel.message,
 				403: AdminAspirationModel.message,
 				404: AdminAspirationModel.message,
-				422: AdminAspirationModel.message,
 			},
 		},
 	)

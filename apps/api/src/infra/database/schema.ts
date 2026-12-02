@@ -13,16 +13,12 @@ import {
 
 export const userRole = pgEnum("user_role", ["user", "admin"]);
 export const sessionApp = pgEnum("session_app", ["web", "admin"]);
-export const aspirationModerationStatus = pgEnum("aspiration_moderation_status", [
-	"pending_moderation",
-	"published",
-	"rejected",
-]);
 export const aspirationHandlingStatus = pgEnum("aspiration_handling_status", [
 	"accepted",
 	"under_review",
 	"in_progress",
 	"completed",
+	"rejected",
 ]);
 
 export const users = pgTable("users", {
@@ -87,10 +83,9 @@ export const aspirations = pgTable(
 		title: text("title").notNull(),
 		description: text("description").notNull(),
 		isAnonymous: boolean("is_anonymous").notNull().default(false),
-		moderationStatus: aspirationModerationStatus("moderation_status")
+		handlingStatus: aspirationHandlingStatus("handling_status")
 			.notNull()
-			.default("pending_moderation"),
-		handlingStatus: aspirationHandlingStatus("handling_status"),
+			.default("accepted"),
 		rejectionReason: text("rejection_reason"),
 		officialResponse: text("official_response"),
 		officialResponseAt: timestamp("official_response_at", { withTimezone: true }),

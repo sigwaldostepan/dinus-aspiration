@@ -3,23 +3,12 @@ import { ChevronRight, ChevronUp, MessageCircle, X } from "lucide-react";
 import type { MyAspiration } from "../types";
 import { AspirationBadge, type BadgeTone } from "./aspiration-badge";
 
-const MODERATION_LABEL: Record<string, string> = {
-	pending_moderation: "Menunggu Moderasi",
-	published: "Dipublikasikan",
-	rejected: "Ditolak",
-};
-
-const MODERATION_TONE: Record<string, BadgeTone> = {
-	pending_moderation: "warning",
-	published: "success",
-	rejected: "destructive",
-};
-
 const HANDLING_LABEL: Record<string, string> = {
 	accepted: "Diterima",
 	under_review: "Dalam Peninjauan",
 	in_progress: "Sedang Diproses",
 	completed: "Selesai",
+	rejected: "Ditolak",
 };
 
 const HANDLING_TONE: Record<string, BadgeTone> = {
@@ -27,14 +16,17 @@ const HANDLING_TONE: Record<string, BadgeTone> = {
 	under_review: "info",
 	in_progress: "warning",
 	completed: "success",
+	rejected: "destructive",
 };
 
 const HANDLING_STEP: Record<string, number> = {
-	accepted: 3,
-	under_review: 3,
+	accepted: 1,
+	under_review: 2,
 	in_progress: 3,
 	completed: 4,
 };
+
+const PENDING_STATUSES = new Set(["under_review", "in_progress"]);
 
 const PROGRESS_STEPS = [1, 2, 3, 4];
 
@@ -45,14 +37,14 @@ const dateFormatter = new Intl.DateTimeFormat("id-ID", {
 });
 
 function getProgressStep(item: MyAspiration) {
-	if (item.moderationStatus === "pending_moderation") return 1;
-	if (item.moderationStatus === "rejected") return 2;
-	return HANDLING_STEP[item.handlingStatus ?? ""] ?? 2;
+	if (item.handlingStatus === "rejected") return 2;
+	return HANDLING_STEP[item.handlingStatus] ?? 2;
 }
 
-function segmentClass(segment: number, step: number, isRejected: boolean) {
+function segmentClass(segment: number, step: number, status: string) {
 	if (segment > step) return "bg-muted";
-	if (isRejected && segment === 2) return "bg-destructive";
+	if (status === "rejected" && segment === 2) return "bg-destructive";
+	if (segment === step && PENDING_STATUSES.has(status)) return "bg-warning";
 	return "bg-action-strong";
 }
 
@@ -76,8 +68,7 @@ export function MyAspirationsList({ items }: { items: MyAspiration[] }) {
 }
 
 function AspirationCard({ item }: { item: MyAspiration }) {
-	const isPublished = item.moderationStatus === "published";
-	const isRejected = item.moderationStatus === "rejected";
+	const isRejected = item.handlingStatus === "rejected";
 	const step = getProgressStep(item);
 
 	const content = (
@@ -87,19 +78,12 @@ function AspirationCard({ item }: { item: MyAspiration }) {
 				{item.isAnonymous && (
 					<AspirationBadge tone="muted">Anonim</AspirationBadge>
 				)}
-				<AspirationBadge
-					tone={MODERATION_TONE[item.moderationStatus] ?? "muted"}
-				>
-					{MODERATION_LABEL[item.moderationStatus] ?? item.moderationStatus}
+				<AspirationBadge tone={HANDLING_TONE[item.handlingStatus] ?? "muted"}>
+					{HANDLING_LABEL[item.handlingStatus] ?? item.handlingStatus}
 				</AspirationBadge>
-				{item.handlingStatus && (
-					<AspirationBadge tone={HANDLING_TONE[item.handlingStatus] ?? "muted"}>
-						{HANDLING_LABEL[item.handlingStatus] ?? item.handlingStatus}
-					</AspirationBadge>
-				)}
 				<span className="ml-auto flex items-center gap-1 text-subtle-foreground">
 					{dateFormatter.format(new Date(item.createdAt))}
-					{isPublished && <ChevronRight className="size-4" />}
+					{!isRejected && <ChevronRight className="size-4" />}
 				</span>
 			</div>
 			<h3 className="mt-3 font-heading text-base font-semibold">
@@ -122,12 +106,17 @@ function AspirationCard({ item }: { item: MyAspiration }) {
 				)}
 			</div>
 			<div className="mt-4 flex items-center gap-3 text-xs text-subtle-foreground">
-				<span className="shrink-0">Progres penanganan</span>
+				<span className="shrink-0">
+					Status saat ini:{" "}
+					<span className="font-medium text-foreground">
+						{HANDLING_LABEL[item.handlingStatus] ?? item.handlingStatus}
+					</span>
+				</span>
 				<div className="grid flex-1 grid-cols-4 gap-1">
 					{PROGRESS_STEPS.map((n) => (
 						<span
 							key={n}
-							className={`h-1.5 rounded-full ${segmentClass(n, step, isRejected)}`}
+							className={`h-1.5 rounded-full ${segmentClass(n, step, item.handlingStatus)}`}
 						/>
 					))}
 				</div>
@@ -144,7 +133,7 @@ function AspirationCard({ item }: { item: MyAspiration }) {
 		</>
 	);
 
-	if (!isPublished)
+	if (isRejected)
 		return <div className="block rounded-xl border bg-card p-5">{content}</div>;
 
 	return (

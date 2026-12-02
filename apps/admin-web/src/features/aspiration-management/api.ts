@@ -1,9 +1,9 @@
 import { api } from "#/lib/api";
 import type {
+	ActiveHandlingStatus,
 	AspirationDetail,
 	AspirationFilters,
 	AspirationList,
-	HandlingStatus,
 } from "./types";
 
 export function getAspiration(id: string) {
@@ -14,7 +14,6 @@ export function listAspirations(filters: AspirationFilters) {
 	const params = new URLSearchParams();
 	if (filters.q) params.set("q", filters.q);
 	if (filters.categoryId) params.set("categoryId", filters.categoryId);
-	if (filters.moderation) params.set("moderation", filters.moderation);
 	if (filters.handling) params.set("handling", filters.handling);
 	if (filters.sort) params.set("sort", filters.sort);
 	if (filters.page) params.set("page", String(filters.page));
@@ -24,10 +23,6 @@ export function listAspirations(filters: AspirationFilters) {
 	return api<AspirationList>(`/admin/aspirations${query ? `?${query}` : ""}`);
 }
 
-export function approveAspiration(id: string) {
-	return api<void>(`/admin/aspirations/${id}/approve`, { method: "POST" });
-}
-
 export function rejectAspiration(id: string, reason: string) {
 	return api<void>(`/admin/aspirations/${id}/reject`, {
 		method: "POST",
@@ -35,7 +30,10 @@ export function rejectAspiration(id: string, reason: string) {
 	});
 }
 
-export function updateHandling(id: string, handlingStatus: HandlingStatus) {
+export function updateHandling(
+	id: string,
+	handlingStatus: ActiveHandlingStatus,
+) {
 	return api<void>(`/admin/aspirations/${id}/handling`, {
 		method: "PATCH",
 		body: JSON.stringify({ handlingStatus }),
