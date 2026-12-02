@@ -14,6 +14,7 @@ import { Route as LoginRouteImport } from './routes/login'
 import { Route as AuthenticatedIndexRouteImport } from './routes/_authenticated/index'
 import { Route as AuthenticatedAspirationsRouteImport } from './routes/_authenticated/aspirations'
 import { Route as AuthenticatedCategoriesRouteImport } from './routes/_authenticated/categories'
+import { Route as AuthenticatedResponsesRouteImport } from './routes/_authenticated/responses'
 import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AuthenticatedAspirationsAspirationIdRouteImport } from './routes/_authenticated/aspirations_.$aspirationId'
 
@@ -42,6 +43,11 @@ const AuthenticatedCategoriesRoute = AuthenticatedCategoriesRouteImport.update({
   path: '/categories',
   getParentRoute: () => AuthenticatedRoute,
 } as any)
+const AuthenticatedResponsesRoute = AuthenticatedResponsesRouteImport.update({
+  id: '/responses',
+  path: '/responses',
+  getParentRoute: () => AuthenticatedRoute,
+} as any)
 const ApiSplatRoute = ApiSplatRouteImport.update({
   id: '/api/$',
   path: '/api/$',
@@ -59,6 +65,7 @@ export interface FileRoutesByFullPath {
   '/login': typeof LoginRoute
   '/aspirations': typeof AuthenticatedAspirationsRoute
   '/categories': typeof AuthenticatedCategoriesRoute
+  '/responses': typeof AuthenticatedResponsesRoute
   '/api/$': typeof ApiSplatRoute
   '/aspirations/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
 }
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/login': typeof LoginRoute
   '/aspirations': typeof AuthenticatedAspirationsRoute
   '/categories': typeof AuthenticatedCategoriesRoute
+  '/responses': typeof AuthenticatedResponsesRoute
   '/api/$': typeof ApiSplatRoute
   '/': typeof AuthenticatedIndexRoute
   '/aspirations/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/login': typeof LoginRoute
   '/_authenticated/aspirations': typeof AuthenticatedAspirationsRoute
   '/_authenticated/categories': typeof AuthenticatedCategoriesRoute
+  '/_authenticated/responses': typeof AuthenticatedResponsesRoute
   '/api/$': typeof ApiSplatRoute
   '/_authenticated/': typeof AuthenticatedIndexRoute
   '/_authenticated/aspirations_/$aspirationId': typeof AuthenticatedAspirationsAspirationIdRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/aspirations'
     | '/categories'
+    | '/responses'
     | '/api/$'
     | '/aspirations/$aspirationId'
   fileRoutesByTo: FileRoutesByTo
@@ -94,6 +104,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/aspirations'
     | '/categories'
+    | '/responses'
     | '/api/$'
     | '/'
     | '/aspirations/$aspirationId'
@@ -103,6 +114,7 @@ export interface FileRouteTypes {
     | '/login'
     | '/_authenticated/aspirations'
     | '/_authenticated/categories'
+    | '/_authenticated/responses'
     | '/api/$'
     | '/_authenticated/'
     | '/_authenticated/aspirations_/$aspirationId'
@@ -151,6 +163,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedCategoriesRouteImport
       parentRoute: typeof AuthenticatedRoute
     }
+    '/_authenticated/responses': {
+      id: '/_authenticated/responses'
+      path: '/responses'
+      fullPath: '/responses'
+      preLoaderRoute: typeof AuthenticatedResponsesRouteImport
+      parentRoute: typeof AuthenticatedRoute
+    }
     '/api/$': {
       id: '/api/$'
       path: '/api/$'
@@ -171,6 +190,7 @@ declare module '@tanstack/react-router' {
 interface AuthenticatedRouteChildren {
   AuthenticatedAspirationsRoute: typeof AuthenticatedAspirationsRoute
   AuthenticatedCategoriesRoute: typeof AuthenticatedCategoriesRoute
+  AuthenticatedResponsesRoute: typeof AuthenticatedResponsesRoute
   AuthenticatedIndexRoute: typeof AuthenticatedIndexRoute
   AuthenticatedAspirationsAspirationIdRoute: typeof AuthenticatedAspirationsAspirationIdRoute
 }
@@ -178,6 +198,7 @@ interface AuthenticatedRouteChildren {
 const AuthenticatedRouteChildren: AuthenticatedRouteChildren = {
   AuthenticatedAspirationsRoute: AuthenticatedAspirationsRoute,
   AuthenticatedCategoriesRoute: AuthenticatedCategoriesRoute,
+  AuthenticatedResponsesRoute: AuthenticatedResponsesRoute,
   AuthenticatedIndexRoute: AuthenticatedIndexRoute,
   AuthenticatedAspirationsAspirationIdRoute:
     AuthenticatedAspirationsAspirationIdRoute,
