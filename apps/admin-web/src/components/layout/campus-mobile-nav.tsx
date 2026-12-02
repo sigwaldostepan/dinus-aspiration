@@ -1,22 +1,4 @@
 import { SidebarTrigger } from "@dinus-aspiration/ui/components/sidebar";
-import { Link, useRouterState } from "@tanstack/react-router";
-import {
-	ChartColumn,
-	FolderOpen,
-	Inbox,
-	LayoutDashboard,
-	User,
-} from "lucide-react";
-
-type TabTo = "/" | "/aspirations" | "/categories";
-
-const tabs: { label: string; icon: typeof LayoutDashboard; to?: TabTo }[] = [
-	{ label: "Dashboard", icon: LayoutDashboard, to: "/" },
-	{ label: "Aspirasi", icon: Inbox, to: "/aspirations" },
-	{ label: "Kategori", icon: FolderOpen, to: "/categories" },
-	{ label: "Statistik", icon: ChartColumn },
-	{ label: "Profil", icon: User },
-];
 
 type CampusMobileHeaderProps = {
 	title: string;
@@ -37,52 +19,5 @@ export function CampusMobileHeader({
 				{userInitials}
 			</div>
 		</header>
-	);
-}
-
-export function CampusMobileTabBar() {
-	const pathname = useRouterState({
-		select: (state) => state.location.pathname,
-	});
-
-	return (
-		<nav
-			aria-label="Menu utama"
-			className="grid grid-cols-5 border-t border-border bg-card px-4 py-1.5 lg:hidden"
-		>
-			{tabs.map((tab) => {
-				const isActive = tab.to
-					? tab.to === "/"
-						? pathname === "/"
-						: pathname.startsWith(tab.to)
-					: false;
-				const className = `flex flex-col items-center gap-[3px] text-[7.5px] ${
-					isActive
-						? "font-semibold text-brand"
-						: "font-medium text-muted-foreground"
-				}`;
-				const content = (
-					<>
-						<tab.icon className="size-4" />
-						{tab.label}
-					</>
-				);
-
-				return tab.to ? (
-					<Link
-						key={tab.label}
-						to={tab.to}
-						aria-current={isActive ? "page" : undefined}
-						className={className}
-					>
-						{content}
-					</Link>
-				) : (
-					<span key={tab.label} aria-disabled className={className}>
-						{content}
-					</span>
-				);
-			})}
-		</nav>
 	);
 }
