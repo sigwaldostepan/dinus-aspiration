@@ -3,6 +3,7 @@ import { cors } from "@elysiajs/cors";
 import { env } from "./infra/config/env";
 import { adminAspiration } from "./modules/admin-aspiration";
 import { adminCategory } from "./modules/admin-category";
+import { adminResponse } from "./modules/admin-response";
 import { adminAuth, auth } from "./modules/auth";
 import { aspiration } from "./modules/aspiration";
 import { aspirationEngagement } from "./modules/aspiration-engagement";
@@ -17,4 +18,5 @@ export const app = new Elysia()
 	.use(aspiration)
 	.use(aspirationEngagement)
 	.use(adminAspiration)
-	.use(adminCategory);
+	.use(adminCategory)
+	.use(adminResponse);
