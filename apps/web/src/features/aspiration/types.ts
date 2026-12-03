@@ -19,6 +19,7 @@ export type Aspiration = {
 	category: AspirationCategory;
 	handlingStatus: string;
 	rejectionReason: string | null;
+	publishedAt: string | null;
 	attachments: AspirationAttachment[];
 	createdAt: string;
 };

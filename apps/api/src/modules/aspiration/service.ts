@@ -66,6 +66,7 @@ export abstract class AspirationService {
 				category,
 				handlingStatus: aspiration.handlingStatus,
 				rejectionReason: aspiration.rejectionReason,
+				publishedAt: aspiration.publishedAt?.toISOString() ?? null,
 				attachments: [],
 				createdAt: aspiration.createdAt.toISOString(),
 			},
@@ -97,6 +98,7 @@ export abstract class AspirationService {
 			category: row.category,
 			handlingStatus: row.aspiration.handlingStatus,
 			rejectionReason: row.aspiration.rejectionReason,
+			publishedAt: row.aspiration.publishedAt?.toISOString() ?? null,
 			attachments: row.attachments.map((item) => ({
 				id: item.id,
 				name: item.originalName,

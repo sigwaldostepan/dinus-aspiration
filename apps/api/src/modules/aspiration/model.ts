@@ -31,6 +31,7 @@ const aspiration = t.Object({
 	category,
 	handlingStatus: t.String(),
 	rejectionReason: t.Nullable(t.String()),
+	publishedAt: t.Nullable(t.String()),
 	attachments: t.Array(attachment),
 	createdAt: t.String(),
 });
