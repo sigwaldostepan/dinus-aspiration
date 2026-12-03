@@ -1,7 +1,7 @@
 import { Link } from "@tanstack/react-router";
-import { Compass, PenLine } from "lucide-react";
+import { ArrowDown, PenLine } from "lucide-react";
 import { followUpProgress, weeklyStats } from "../mock-data";
-import { exploreAspirationPath, submitAspirationPath } from "../paths";
+import { submitAspirationPath } from "../paths";
 import type { HomeUser } from "../types";
 
 export function HomeHero({ user }: { user: HomeUser }) {
@@ -17,9 +17,6 @@ export function HomeHero({ user }: { user: HomeUser }) {
 			/>
 			<div className="grid gap-8 lg:grid-cols-[1fr_340px] lg:items-center">
 				<div>
-					<p className="inline-flex rounded-full bg-white/10 px-3 py-1.5 text-[11px] font-semibold tracking-wide text-action-soft uppercase">
-						Kanal resmi · Universitas Dian Nuswantoro
-					</p>
 					<h1 className="mt-5 max-w-xl font-heading text-4xl leading-[1.1] font-extrabold tracking-tight sm:text-5xl">
 						Sampaikan aspirasimu, wujudkan kampus yang lebih baik.
 					</h1>
@@ -37,13 +34,13 @@ export function HomeHero({ user }: { user: HomeUser }) {
 							<PenLine className="size-4" aria-hidden />
 							Sampaikan Aspirasi
 						</Link>
-						<Link
-							to={exploreAspirationPath}
+						<a
+							href="#alur-penanganan"
 							className="inline-flex h-11 cursor-pointer items-center gap-2 rounded-lg border border-white/20 bg-white/5 px-5 text-sm font-medium text-white hover:bg-white/10"
 						>
-							<Compass className="size-4" aria-hidden />
-							Jelajahi Aspirasi
-						</Link>
+							<ArrowDown className="size-4" aria-hidden />
+							Pelajari Alurnya
+						</a>
 					</div>
 				</div>
 
