@@ -1,0 +1,172 @@
+import {
+	afterEach,
+	beforeEach,
+	describe,
+	expect,
+	mock,
+	spyOn,
+	test,
+} from "bun:test";
+import { Elysia, status } from "elysia";
+import { AuthService } from "../auth/service";
+import { adminTopic, aiTopic } from "./index";
+import { AiTopicService } from "./service";
+
+const TOPIC_ID = "44444444-4444-4444-8444-444444444444";
+const ADMIN_COOKIE = "dinus_aspiration_admin_session=token";
+const admin = {
+	id: "admin-1",
+	name: "Admin",
+	email: "admin@example.com",
+	role: "admin" as const,
+};
+
+const app = new Elysia().use(aiTopic).use(adminTopic);
+
+const period = { type: "week" as const, start: "2026-01-05T00:00:00.000Z", end: "2026-01-11T23:59:59.999Z" };
+
+const topicList = {
+	period,
+	trend: 12,
+	summary: { analyzedCount: 20, topicCount: 3, dominantKeywordCount: 9, updatedAt: null },
+	items: [
+		{ id: TOPIC_ID, label: "Wi-Fi", keywords: ["wifi", "sinyal"], aspirationCount: 8, rank: 1, trend: null },
+	],
+	previous: { period, items: [] },
+};
+
+const topicDetail = {
+	id: TOPIC_ID,
+	label: "Wi-Fi",
+	description: "Keluhan koneksi",
+	keywords: ["wifi", "sinyal", "kampus"],
+	period,
+	stats: { aspirationCount: 1, totalSupport: 5 },
+	aspirations: [
+		{ id: "a-1", title: "Wi-Fi lambat", publishedAt: "2026-01-06T00:00:00.000Z", supportCount: 5 },
+	],
+};
+
+function get(path: string) {
+	return app.handle(new Request(`http://localhost${path}`));
+}
+
+function patch(path: string, body: unknown, cookie = ADMIN_COOKIE) {
+	return app.handle(
+		new Request(`http://localhost${path}`, {
+			method: "PATCH",
+			headers: {
+				"content-type": "application/json",
+				...(cookie ? { cookie } : {}),
+			},
+			body: JSON.stringify(body),
+		}),
+	);
+}
+
+beforeEach(() => {
+	spyOn(AuthService, "resolve").mockImplementation(async (_app, token) =>
+		token ? { user: admin, expiresAt: null, remember: true } : null,
+	);
+});
+
+afterEach(() => {
+	mock.restore();
+});
+
+describe("GET /topics", () => {
+	test("defaults to the week period when none is given", async () => {
+		const list = spyOn(AiTopicService, "listTopTopics").mockResolvedValue(topicList);
+
+		const res = await get("/topics");
+
+		expect(list).toHaveBeenCalledWith("week", undefined);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ trend: 12, items: [{ label: "Wi-Fi" }] });
+	});
+
+	test("passes the requested period and date to the service", async () => {
+		const list = spyOn(AiTopicService, "listTopTopics").mockResolvedValue(topicList);
+
+		await get("/topics?period=month&date=2026-01-15");
+
+		expect(list).toHaveBeenCalledWith("month", "2026-01-15");
+	});
+
+	test("rejects an unknown period with 422", async () => {
+		const list = spyOn(AiTopicService, "listTopTopics");
+		const res = await get("/topics?period=year");
+		expect(res.status).toBe(422);
+		expect(list).not.toHaveBeenCalled();
+	});
+
+	test("rejects a date that is not YYYY-MM-DD with 422", async () => {
+		const list = spyOn(AiTopicService, "listTopTopics");
+		const res = await get("/topics?date=15-01-2026");
+		expect(res.status).toBe(422);
+		expect(list).not.toHaveBeenCalled();
+	});
+});
+
+describe("GET /topics/:id", () => {
+	test("returns the topic detail for the period", async () => {
+		const detail = spyOn(AiTopicService, "getTopicDetail").mockResolvedValue(topicDetail);
+
+		const res = await get(`/topics/${TOPIC_ID}?period=week&date=2026-01-10`);
+
+		expect(detail).toHaveBeenCalledWith(TOPIC_ID, "week", "2026-01-10");
+		expect(res.status).toBe(200);
+		expect(await res.json()).toMatchObject({ id: TOPIC_ID, stats: { totalSupport: 5 } });
+	});
+
+	test("returns 404 when the topic does not exist", async () => {
+		spyOn(AiTopicService, "getTopicDetail").mockImplementation(async () => {
+			throw status(404, { message: "Topik tidak ditemukan." });
+		});
+		const res = await get(`/topics/${TOPIC_ID}`);
+		expect(res.status).toBe(404);
+		expect(await res.json()).toEqual({ message: "Topik tidak ditemukan." });
+	});
+
+	test("rejects a non-uuid id with 422", async () => {
+		const detail = spyOn(AiTopicService, "getTopicDetail");
+		const res = await get("/topics/wifi");
+		expect(res.status).toBe(422);
+		expect(detail).not.toHaveBeenCalled();
+	});
+});
+
+describe("PATCH /admin/topics/:id", () => {
+	test("updates the description and returns 204", async () => {
+		const update = spyOn(AiTopicService, "updateDescription").mockResolvedValue();
+
+		const res = await patch(`/admin/topics/${TOPIC_ID}`, {
+			description: "Keluhan koneksi internet",
+		});
+
+		expect(update).toHaveBeenCalledWith(TOPIC_ID, "Keluhan koneksi internet");
+		expect(res.status).toBe(204);
+	});
+
+	test("returns 401 without an admin session", async () => {
+		const update = spyOn(AiTopicService, "updateDescription");
+		const res = await patch(`/admin/topics/${TOPIC_ID}`, { description: "x" }, "");
+		expect(res.status).toBe(401);
+		expect(update).not.toHaveBeenCalled();
+	});
+
+	test("rejects a blank description with 422", async () => {
+		const update = spyOn(AiTopicService, "updateDescription");
+		const res = await patch(`/admin/topics/${TOPIC_ID}`, { description: "   " });
+		expect(res.status).toBe(422);
+		expect(update).not.toHaveBeenCalled();
+	});
+
+	test("returns 404 when the topic does not exist", async () => {
+		spyOn(AiTopicService, "updateDescription").mockImplementation(async () => {
+			throw status(404, { message: "Topik tidak ditemukan." });
+		});
+		const res = await patch(`/admin/topics/${TOPIC_ID}`, { description: "x" });
+		expect(res.status).toBe(404);
+	});
+});
