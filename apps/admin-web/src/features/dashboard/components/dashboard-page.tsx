@@ -264,10 +264,10 @@ export function DashboardPage({
 					tone="review"
 				/>
 				<StatCard
-					label="Dipublikasikan"
-					value={overview.publishedAspirations}
-					delta={percentOf(overview.publishedAspirations)}
-					tone="published"
+					label="Diterima"
+					value={countStatus(statuses, "accepted")}
+					delta={percentOf(countStatus(statuses, "accepted"))}
+					tone="info"
 				/>
 				<StatCard
 					label="Sedang Diproses"

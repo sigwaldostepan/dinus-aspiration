@@ -9,6 +9,12 @@ import {
 	TableHeader,
 	TableRow,
 } from "@dinus-aspiration/ui/components/table";
+import {
+	Tooltip,
+	TooltipContent,
+	TooltipProvider,
+	TooltipTrigger,
+} from "@dinus-aspiration/ui/components/tooltip";
 import { Link } from "@tanstack/react-router";
 import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
@@ -285,15 +291,22 @@ export function AspirationManagementPage() {
 									</TableCell>
 									<TableCell className="px-4">
 										<div className="flex items-center justify-end gap-1">
-											<Button
-												size="icon-xs"
-												variant="ghost"
-												aria-label={`Tolak ${item.title}`}
-												className="text-destructive hover:bg-destructive-soft"
-												onClick={() => setRejectTarget(item)}
-											>
-												<X className="size-3.5" />
-											</Button>
+											<TooltipProvider>
+												<Tooltip>
+													<TooltipTrigger asChild>
+														<Button
+															size="icon-xs"
+															variant="ghost"
+															aria-label={`Tolak ${item.title}`}
+															className="text-destructive hover:bg-destructive-soft"
+															onClick={() => setRejectTarget(item)}
+														>
+															<X className="size-3.5" />
+														</Button>
+													</TooltipTrigger>
+													<TooltipContent>Tolak Aspirasi</TooltipContent>
+												</Tooltip>
+											</TooltipProvider>
 										</div>
 									</TableCell>
 								</TableRow>

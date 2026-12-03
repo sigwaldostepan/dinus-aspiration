@@ -82,10 +82,10 @@ export function AnalyticsPage({
 					tone="info"
 				/>
 				<SummaryTile
-					label="Dipublikasikan"
-					value={overview.publishedAspirations}
+					label="Diterima"
+					value={statusCount("accepted")}
 					icon={Megaphone}
-					tone="success"
+					tone="info"
 				/>
 				<SummaryTile
 					label="Ditolak"

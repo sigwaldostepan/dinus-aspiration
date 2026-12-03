@@ -37,7 +37,7 @@ export function MobileDashboard({
 			label: "Menunggu Peninjauan",
 			value: countStatus(statuses, "under_review"),
 		},
-		{ label: "Dipublikasikan", value: overview.publishedAspirations },
+		{ label: "Diterima", value: countStatus(statuses, "accepted") },
 		{ label: "Sedang Diproses", value: countStatus(statuses, "in_progress") },
 		{ label: "Selesai", value: countStatus(statuses, "completed") },
 		{ label: "Ditolak", value: countStatus(statuses, "rejected") },
