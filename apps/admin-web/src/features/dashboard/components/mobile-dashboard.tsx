@@ -1,19 +1,20 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
 import { Link } from "@tanstack/react-router";
-import { incomingAspirations, moderationQueue, stats } from "../mock-data";
-import { ModerationPill } from "./status-pill";
+import type { DashboardData } from "../types";
+import { HandlingPill } from "./status-pill";
 
-const mobileStats = stats.filter((stat) =>
-	[
-		"Total Aspirasi Masuk",
-		"Menunggu Moderasi",
-		"Dipublikasikan",
-		"Ditolak",
-	].includes(stat.label),
-);
+export function MobileDashboard({ data }: { data: DashboardData }) {
+	const { overview, statuses, recent } = data;
+	const rejected =
+		statuses.find((item) => item.label === "rejected")?.count ?? 0;
 
-export function MobileDashboard() {
+	const stats = [
+		{ label: "Total Aspirasi Masuk", value: overview.totalAspirations },
+		{ label: "Dipublikasikan", value: overview.publishedAspirations },
+		{ label: "Ditolak", value: rejected },
+	];
+
 	return (
 		<div className="flex flex-col gap-3 lg:hidden">
 			<div className="flex flex-col gap-1">
@@ -26,7 +27,7 @@ export function MobileDashboard() {
 			</div>
 
 			<div className="grid grid-cols-2 gap-2.5">
-				{mobileStats.map((stat) => (
+				{stats.map((stat) => (
 					<Card
 						key={stat.label}
 						className="gap-1 border border-border p-2.75 shadow-none ring-0"
@@ -39,47 +40,40 @@ export function MobileDashboard() {
 				))}
 			</div>
 
-			<div className="flex items-center justify-between rounded-xl bg-brand p-3.25 text-white">
-				<div className="flex flex-col gap-0.5">
-					<p className="text-[9.5px] font-semibold text-brand-soft">
-						Antrean Moderasi
-					</p>
-					<p className="font-heading text-[22px] font-extrabold">
-						{moderationQueue.count}
-					</p>
-					<p className="text-[8px] text-brand-soft">
-						aspirasi menunggu tinjauan
-					</p>
-				</div>
-				<Button
-					asChild
-					size="sm"
-					className="h-7 bg-action-strong px-2.5 text-[9px] hover:bg-action-strong/90"
-				>
-					<Link to="/aspirations">Tinjau</Link>
-				</Button>
-			</div>
-
 			<p className="font-heading text-[11.5px] font-bold text-foreground">
 				Aspirasi Masuk Terbaru
 			</p>
 			<div className="flex flex-col gap-2">
-				{incomingAspirations.slice(0, 3).map((item) => (
-					<Card
-						key={item.id}
-						className="gap-1.5 border border-border p-2.5 shadow-none ring-0"
-					>
-						<p className="font-heading text-[9.5px] font-semibold text-foreground">
-							{item.title}
-						</p>
-						<div className="flex items-center justify-between">
-							<ModerationPill status={item.status} />
-							<span className="text-[8.5px] font-semibold text-action-strong">
-								Tinjau
-							</span>
-						</div>
-					</Card>
-				))}
+				{recent.length === 0 ? (
+					<p className="text-xs text-muted-foreground">Belum ada aspirasi.</p>
+				) : (
+					recent.slice(0, 3).map((item) => (
+						<Card
+							key={item.id}
+							className="gap-1.5 border border-border p-2.5 shadow-none ring-0"
+						>
+							<p className="font-heading text-[9.5px] font-semibold text-foreground">
+								{item.title}
+							</p>
+							<div className="flex items-center justify-between">
+								<HandlingPill status={item.handlingStatus} />
+								<Button
+									asChild
+									variant="ghost"
+									size="sm"
+									className="h-6 px-1 text-[8.5px] font-semibold text-action-strong"
+								>
+									<Link
+										to="/aspirations/$aspirationId"
+										params={{ aspirationId: item.id }}
+									>
+										Tinjau
+									</Link>
+								</Button>
+							</div>
+						</Card>
+					))
+				)}
 			</div>
 		</div>
 	);

@@ -11,7 +11,7 @@ import {
 export type NavItem = {
 	label: string;
 	icon: LucideIcon;
-	to?: "/" | "/aspirations" | "/categories" | "/responses";
+	to?: "/" | "/aspirations" | "/categories" | "/responses" | "/analytics";
 };
 
 export const navItems: NavItem[] = [
@@ -23,6 +23,6 @@ export const navItems: NavItem[] = [
 		icon: MessageSquare,
 		to: "/responses",
 	},
-	{ label: "Statistik dan Analytics", icon: ChartColumn },
+	{ label: "Statistik dan Analytics", icon: ChartColumn, to: "/analytics" },
 	{ label: "Profil", icon: User },
 ];

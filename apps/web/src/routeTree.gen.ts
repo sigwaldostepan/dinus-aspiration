@@ -18,6 +18,8 @@ import { Route as ApiSplatRouteImport } from './routes/api/$'
 import { Route as AppAspirationsIndexRouteImport } from './routes/_app/aspirations/index'
 import { Route as AppAspirationsAspirationIdRouteImport } from './routes/_app/aspirations/$aspirationId'
 import { Route as AppAspirationsNewRouteImport } from './routes/_app/aspirations/new'
+import { Route as AppTopicsIndexRouteImport } from './routes/_app/topics/index'
+import { Route as AppTopicsTopicIdRouteImport } from './routes/_app/topics/$topicId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -64,6 +66,16 @@ const AppAspirationsNewRoute = AppAspirationsNewRouteImport.update({
   path: '/aspirations/new',
   getParentRoute: () => AppRoute,
 } as any)
+const AppTopicsIndexRoute = AppTopicsIndexRouteImport.update({
+  id: '/topics/',
+  path: '/topics/',
+  getParentRoute: () => AppRoute,
+} as any)
+const AppTopicsTopicIdRoute = AppTopicsTopicIdRouteImport.update({
+  id: '/topics/$topicId',
+  path: '/topics/$topicId',
+  getParentRoute: () => AppRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -73,7 +85,9 @@ export interface FileRoutesByFullPath {
   '/api/$': typeof ApiSplatRoute
   '/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/aspirations/new': typeof AppAspirationsNewRoute
+  '/topics/$topicId': typeof AppTopicsTopicIdRoute
   '/aspirations/': typeof AppAspirationsIndexRoute
+  '/topics/': typeof AppTopicsIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -83,7 +97,9 @@ export interface FileRoutesByTo {
   '/api/$': typeof ApiSplatRoute
   '/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/aspirations/new': typeof AppAspirationsNewRoute
+  '/topics/$topicId': typeof AppTopicsTopicIdRoute
   '/aspirations': typeof AppAspirationsIndexRoute
+  '/topics': typeof AppTopicsIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -95,7 +111,9 @@ export interface FileRoutesById {
   '/api/$': typeof ApiSplatRoute
   '/_app/aspirations/$aspirationId': typeof AppAspirationsAspirationIdRoute
   '/_app/aspirations/new': typeof AppAspirationsNewRoute
+  '/_app/topics/$topicId': typeof AppTopicsTopicIdRoute
   '/_app/aspirations/': typeof AppAspirationsIndexRoute
+  '/_app/topics/': typeof AppTopicsIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -107,7 +125,9 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/aspirations/$aspirationId'
     | '/aspirations/new'
+    | '/topics/$topicId'
     | '/aspirations/'
+    | '/topics/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,7 +137,9 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/aspirations/$aspirationId'
     | '/aspirations/new'
+    | '/topics/$topicId'
     | '/aspirations'
+    | '/topics'
   id:
     | '__root__'
     | '/'
@@ -128,7 +150,9 @@ export interface FileRouteTypes {
     | '/api/$'
     | '/_app/aspirations/$aspirationId'
     | '/_app/aspirations/new'
+    | '/_app/topics/$topicId'
     | '/_app/aspirations/'
+    | '/_app/topics/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -204,6 +228,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AppAspirationsNewRouteImport
       parentRoute: typeof AppRoute
     }
+    '/_app/topics/': {
+      id: '/_app/topics/'
+      path: '/topics'
+      fullPath: '/topics/'
+      preLoaderRoute: typeof AppTopicsIndexRouteImport
+      parentRoute: typeof AppRoute
+    }
+    '/_app/topics/$topicId': {
+      id: '/_app/topics/$topicId'
+      path: '/topics/$topicId'
+      fullPath: '/topics/$topicId'
+      preLoaderRoute: typeof AppTopicsTopicIdRouteImport
+      parentRoute: typeof AppRoute
+    }
   }
 }
 
@@ -211,14 +249,18 @@ interface AppRouteChildren {
   AppMyAspirationsRoute: typeof AppMyAspirationsRoute
   AppAspirationsAspirationIdRoute: typeof AppAspirationsAspirationIdRoute
   AppAspirationsNewRoute: typeof AppAspirationsNewRoute
+  AppTopicsTopicIdRoute: typeof AppTopicsTopicIdRoute
   AppAspirationsIndexRoute: typeof AppAspirationsIndexRoute
+  AppTopicsIndexRoute: typeof AppTopicsIndexRoute
 }
 
 const AppRouteChildren: AppRouteChildren = {
   AppMyAspirationsRoute: AppMyAspirationsRoute,
   AppAspirationsAspirationIdRoute: AppAspirationsAspirationIdRoute,
   AppAspirationsNewRoute: AppAspirationsNewRoute,
+  AppTopicsTopicIdRoute: AppTopicsTopicIdRoute,
   AppAspirationsIndexRoute: AppAspirationsIndexRoute,
+  AppTopicsIndexRoute: AppTopicsIndexRoute,
 }
 
 const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)

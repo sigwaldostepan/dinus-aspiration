@@ -9,6 +9,7 @@
     "typecheck": "tsc --noEmit",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "backfill:topic-fields": "bun run scripts/backfill-topic-fields.ts",
     "seed:user": "bun run scripts/seed-user.ts",
     "seed:aspiration-categories": "bun run scripts/seed-aspiration-categories.ts"
   },

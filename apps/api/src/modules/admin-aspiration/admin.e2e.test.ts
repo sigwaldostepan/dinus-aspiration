@@ -120,6 +120,7 @@ beforeAll(async () => {
 				title: "Aspirasi bernama",
 				description: "Deskripsi",
 				isAnonymous: false,
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
@@ -127,24 +128,28 @@ beforeAll(async () => {
 				title: "Aspirasi anonim",
 				description: "Deskripsi",
 				isAnonymous: true,
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeSourceId,
 				title: "Gabung satu",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeSourceId,
 				title: "Gabung dua",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeTargetId,
 				title: "Untuk disetujui",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 		])
 		.returning({ id: aspirations.id, title: aspirations.title });

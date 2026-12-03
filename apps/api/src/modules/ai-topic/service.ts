@@ -1,3 +1,4 @@
+import { status } from "elysia";
 import { env } from "../../infra/config/env";
 import {
 	generateJson,
@@ -5,10 +6,28 @@ import {
 	isTimeoutError,
 } from "../../infra/gemini/client";
 import { logger } from "../../infra/logger/logger";
+import { resolvePeriod, type TopicPeriod } from "./period";
 import { AiTopicModel } from "./model";
 import { AiTopicRepository } from "./repository";
 
+const TOP_LIMIT = 10;
+const WIB_OFFSET_MS = 7 * 60 * 60_000;
+
+function todayInWib() {
+	return new Date(Date.now() + WIB_OFFSET_MS).toISOString().slice(0, 10);
+}
+
+function periodInfo(type: TopicPeriod, range: { start: Date; end: Date }) {
+	return {
+		type,
+		start: range.start.toISOString(),
+		end: range.end.toISOString(),
+	};
+}
+
 const MAX_LABEL_LENGTH = 80;
+const MIN_KEYWORDS = 3;
+const MAX_KEYWORDS = 5;
 const BATCH_BUDGET_MS = 3 * 60_000;
 const RETRY_COOLDOWN_MS = 30_000;
 const MAX_CONSECUTIVE_RETRYABLE = 3;
@@ -17,10 +36,31 @@ function normalizeLabel(raw: string) {
 	return raw.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH);
 }
 
-export function parseTopic(text: string) {
-	const value = JSON.parse(text) as { topic?: unknown };
+export function parseAssignment(text: string) {
+	const value = JSON.parse(text) as {
+		topic?: unknown;
+		keywords?: unknown;
+		description?: unknown;
+	};
 	if (typeof value?.topic !== "string") return null;
-	return normalizeLabel(value.topic) || null;
+	const topic = normalizeLabel(value.topic);
+	if (!topic) return null;
+
+	const keywords = Array.isArray(value.keywords)
+		? value.keywords
+				.filter((item): item is string => typeof item === "string")
+				.map((item) => item.replace(/\s+/g, " ").trim())
+				.filter(Boolean)
+				.slice(0, MAX_KEYWORDS)
+		: [];
+	const description =
+		typeof value.description === "string" ? value.description.trim() : "";
+
+	return {
+		topic,
+		keywords: keywords.length >= MIN_KEYWORDS ? keywords : null,
+		description: description || null,
+	};
 }
 
 export function matchExistingLabel(label: string, existing: string[]) {
@@ -37,16 +77,173 @@ function buildPrompt(
 		"Kelompokkan aspirasi mahasiswa berikut ke dalam satu topik singkat dalam Bahasa Indonesia (2-5 kata, huruf kapital di awal setiap kata).",
 		"Jika salah satu topik yang sudah ada sesuai maknanya, gunakan topik tersebut persis sebagaimana tertulis.",
 		"Hanya buat topik baru jika tidak ada topik yang sudah ada yang sesuai.",
+		"Berikan 3 sampai 5 kata kunci singkat dalam Bahasa Indonesia untuk topik tersebut.",
+		"Berikan deskripsi topik 1 sampai 2 kalimat dalam Bahasa Indonesia.",
 		`Topik yang sudah ada: ${existingLabels.length ? existingLabels.join("; ") : "(belum ada)"}`,
 		"",
 		`Judul: ${title}`,
 		`Deskripsi: ${description}`,
 		"",
-		'Jawab dalam JSON dengan format {"topic": "..."}.',
+		'Jawab dalam JSON dengan format {"topic": "...", "keywords": ["..."], "description": "..."}.',
 	].join("\n");
 }
 
+function buildTopicPrompt(label: string, samples: { title: string; description: string }[]) {
+	return [
+		"Buat kata kunci dan deskripsi untuk topik aspirasi mahasiswa berikut dalam Bahasa Indonesia.",
+		"Berikan 3 sampai 5 kata kunci singkat.",
+		"Berikan deskripsi topik 1 sampai 2 kalimat.",
+		"",
+		`Topik: ${label}`,
+		...samples.map((sample) => `Contoh aspirasi: ${sample.title} - ${sample.description}`),
+		"",
+		'Jawab dalam JSON dengan format {"topic": "...", "keywords": ["..."], "description": "..."}.',
+	].join("\n");
+}
+
+function previousDate(period: TopicPeriod, date: string) {
+	const [year, month, day] = date.split("-").map(Number);
+	if (period === "month") {
+		return new Date(Date.UTC(year, month - 2, 1)).toISOString().slice(0, 10);
+	}
+	return new Date(Date.UTC(year, month - 1, day - 7)).toISOString().slice(0, 10);
+}
+
+function percentChange(current: number, previous: number) {
+	if (previous === 0) return null;
+	return Math.round(((current - previous) / previous) * 100);
+}
+
 export abstract class AiTopicService {
+	static async listTopTopics(period: TopicPeriod, date = todayInWib()) {
+		const range = resolvePeriod(period, date);
+		const prevDate = previousDate(period, date);
+		const prevRange = resolvePeriod(period, prevDate);
+
+		const [rows, prevRows, summary, prevSummary] = await Promise.all([
+			AiTopicRepository.findTopTopics(range, TOP_LIMIT),
+			AiTopicRepository.findTopTopics(prevRange, TOP_LIMIT),
+			AiTopicRepository.findPeriodSummary(range),
+			AiTopicRepository.findPeriodSummary(prevRange),
+		]);
+		const prevCounts = await AiTopicRepository.findTopicCounts(
+			prevRange,
+			rows.map((row) => row.id),
+		);
+
+		const prevCountById = new Map(
+			prevCounts.map((row) => [row.id, Number(row.aspirationCount)]),
+		);
+		const current = summary[0];
+		const previous = prevSummary[0];
+		const analyzedCount = Number(current.analyzedCount);
+		const previousAnalyzedCount = Number(previous.analyzedCount);
+		const keywordSet = new Set(rows.flatMap((row) => row.keywords ?? []));
+
+		const toItem = (row: (typeof rows)[number], index: number) => ({
+			id: row.id,
+			label: row.label,
+			keywords: row.keywords,
+			aspirationCount: Number(row.aspirationCount),
+			rank: index + 1,
+		});
+
+		return {
+			period: periodInfo(period, range),
+			trend: percentChange(analyzedCount, previousAnalyzedCount),
+			summary: {
+				analyzedCount,
+				topicCount: Number(current.topicCount),
+				dominantKeywordCount: keywordSet.size,
+				updatedAt: current.updatedAt
+					? new Date(current.updatedAt).toISOString()
+					: null,
+			},
+			items: rows.map((row, index) => ({
+				...toItem(row, index),
+				trend: percentChange(
+					Number(row.aspirationCount),
+					prevCountById.get(row.id) ?? 0,
+				),
+			})),
+			previous: {
+				period: periodInfo(period, prevRange),
+				items: prevRows.slice(0, 3).map(toItem),
+			},
+		};
+	}
+
+	static async getTopicDetail(
+		topicId: string,
+		period: TopicPeriod,
+		date = todayInWib(),
+	) {
+		const [topic] = await AiTopicRepository.findTopicById(topicId);
+		if (!topic) throw status(404, { message: "Topik tidak ditemukan." });
+
+		const range = resolvePeriod(period, date);
+		const aspirations = await AiTopicRepository.findTopicAspirations(
+			topicId,
+			range,
+		);
+		const totalSupport = aspirations.reduce(
+			(sum, item) => sum + item.supportCount,
+			0,
+		);
+
+		return {
+			id: topic.id,
+			label: topic.label,
+			description: topic.description,
+			keywords: topic.keywords,
+			period: periodInfo(period, range),
+			stats: {
+				aspirationCount: aspirations.length,
+				totalSupport,
+			},
+			aspirations: aspirations.map((item) => ({
+				...item,
+				publishedAt: item.publishedAt?.toISOString() ?? "",
+			})),
+		};
+	}
+
+	static async updateDescription(topicId: string, description: string) {
+		const updated = await AiTopicRepository.updateDescription(
+			topicId,
+			description.trim(),
+		);
+		if (!updated) throw status(404, { message: "Topik tidak ditemukan." });
+	}
+
+	static async backfillTopicFields(limit: number) {
+		const topics = await AiTopicRepository.findTopicsMissingFields(limit);
+		let filled = 0;
+		let failed = 0;
+
+		for (const topic of topics) {
+			try {
+				const samples = await AiTopicRepository.findSampleTitles(topic.id, 5);
+				const text = await generateJson(
+					buildTopicPrompt(topic.label, samples),
+					AiTopicModel.assignment,
+				);
+				const parsed = parseAssignment(text);
+				if (!parsed) throw new Error("Respons Gemini tidak valid");
+				await AiTopicRepository.fillTopicFields(topic.id, {
+					keywords: parsed.keywords,
+					description: parsed.description,
+				});
+				filled++;
+			} catch (error) {
+				failed++;
+				logger.error({ err: error, topicId: topic.id }, "Backfill topik gagal");
+			}
+		}
+
+		return { filled, failed, remaining: topics.length - filled - failed };
+	}
+
 	static async processBatch() {
 		const startedAt = Date.now();
 		const pending = await AiTopicRepository.findUnprocessed(
@@ -73,11 +270,15 @@ export abstract class AiTopicService {
 						buildPrompt(aspiration.title, aspiration.description, labels),
 						AiTopicModel.assignment,
 					);
-					const parsed = parseTopic(text);
+					const parsed = parseAssignment(text);
 					if (!parsed) throw new Error("Respons Gemini tidak valid");
 
-					const label = matchExistingLabel(parsed, labels);
-					await AiTopicRepository.saveAssignment(aspiration.id, label);
+					const label = matchExistingLabel(parsed.topic, labels);
+					await AiTopicRepository.saveAssignment(aspiration.id, {
+						label,
+						keywords: parsed.keywords,
+						description: parsed.description,
+					});
 					if (!labels.includes(label)) labels.push(label);
 					processed++;
 					consecutive = 0;

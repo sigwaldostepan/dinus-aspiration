@@ -85,6 +85,13 @@
       "when": 1796176481171,
       "tag": "0011_drop_moderation_status",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796186989188,
+      "tag": "0012_topic_keywords_description",
+      "breakpoints": true
     }
   ]
 }

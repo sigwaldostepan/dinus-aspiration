@@ -103,26 +103,26 @@ describe("published list", () => {
 		await db.delete(aspirations).where(inArray(aspirations.id, [rejected.id]));
 	});
 
-	test("handling 'none' returns aspirations without handling status", async () => {
+	test("handling filter returns only aspirations with that status", async () => {
 		const res = await request(
-			`/aspirations/published?handling=none&categoryId=${categoryId}`,
+			`/aspirations/published?handling=accepted&categoryId=${categoryId}`,
 		);
 		const body = (await res.json()) as {
 			items: { id: string; handlingStatus: string | null }[];
 		};
 		expect(body.items.length).toBeGreaterThan(0);
-		for (const item of body.items) expect(item.handlingStatus).toBeNull();
+		for (const item of body.items) expect(item.handlingStatus).toBe("accepted");
 	});
 
 	test("multiple handling values return aspirations matching any of them", async () => {
 		const res = await request(
-			`/aspirations/published?handling=none&handling=completed&categoryId=${categoryId}`,
+			`/aspirations/published?handling=accepted&handling=completed&categoryId=${categoryId}`,
 		);
 		const body = (await res.json()) as {
-			items: { handlingStatus: string | null }[];
+			items: { handlingStatus: string }[];
 		};
 		for (const item of body.items)
-			expect([null, "completed"]).toContain(item.handlingStatus);
+			expect(["accepted", "completed"]).toContain(item.handlingStatus);
 	});
 
 	test("most_supported sorts by vote count", async () => {

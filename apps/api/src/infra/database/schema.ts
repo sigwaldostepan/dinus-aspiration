@@ -103,6 +103,8 @@ export const aspirations = pgTable(
 export const aiTopics = pgTable("ai_topics", {
 	id: uuid("id").primaryKey().defaultRandom(),
 	label: text("label").notNull().unique(),
+	description: text("description"),
+	keywords: text("keywords").array(),
 	createdAt: timestamp("created_at", { withTimezone: true })
 		.notNull()
 		.defaultNow(),
