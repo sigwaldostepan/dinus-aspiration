@@ -10,6 +10,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useRouter } from "@tanstack/react-router";
 import { CalendarDays, Inbox, RefreshCw } from "lucide-react";
 import { countStatus } from "../constants";
+import { currentMonth } from "../range";
 import type { DashboardData } from "../types";
 import { DashboardActivityCard } from "./dashboard-activity-card";
 import { DashboardProgressCard } from "./dashboard-progress-card";
@@ -56,7 +57,7 @@ export function DashboardPage({
 							<SelectValue />
 						</SelectTrigger>
 						<SelectContent position="popper">
-							{monthOptions(month).map((option) => (
+							{monthOptions(currentMonth()).map((option) => (
 								<SelectItem key={option.value} value={option.value}>
 									{option.label}
 								</SelectItem>
