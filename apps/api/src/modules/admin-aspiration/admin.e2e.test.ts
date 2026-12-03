@@ -31,12 +31,9 @@ let emptyCategoryId: string;
 
 let namedAspirationId: string;
 let anonymousAspirationId: string;
+let approvedAspirationId: string;
 
-async function request(
-	path: string,
-	init: RequestInit = {},
-	cookie?: string,
-) {
+async function request(path: string, init: RequestInit = {}, cookie?: string) {
 	return app.handle(
 		new Request(`http://localhost${path}`, {
 			...init,
@@ -49,7 +46,9 @@ async function request(
 }
 
 function sessionCookie(res: Response, name: string) {
-	const header = res.headers.getSetCookie().find((c) => c.startsWith(`${name}=`));
+	const header = res.headers
+		.getSetCookie()
+		.find((c) => c.startsWith(`${name}=`));
 	return header?.split(";")[0] ?? "";
 }
 
@@ -66,10 +65,10 @@ beforeAll(async () => {
 	adminUserId = inserted.find((row) => row.role === "admin")?.id ?? "";
 	regularUserId = inserted.find((row) => row.role === "user")?.id ?? "";
 
-	const login = await request(
-		"/admin/auth/login",
-		{ method: "POST", body: JSON.stringify({ email: adminEmail, password: PASSWORD }) },
-	);
+	const login = await request("/admin/auth/login", {
+		method: "POST",
+		body: JSON.stringify({ email: adminEmail, password: PASSWORD }),
+	});
 	adminCookie = sessionCookie(login, ADMIN_COOKIE);
 
 	// A session for a regular user on the admin app: the login endpoint blocks
@@ -87,12 +86,23 @@ beforeAll(async () => {
 	const categories = await db
 		.insert(aspirationCategories)
 		.values([
-			{ name: `Merge Source ${RUN_ID}`, slug: `merge-source-${RUN_ID}`, sortOrder: 1 },
-			{ name: `Merge Target ${RUN_ID}`, slug: `merge-target-${RUN_ID}`, sortOrder: 2 },
+			{
+				name: `Merge Source ${RUN_ID}`,
+				slug: `merge-source-${RUN_ID}`,
+				sortOrder: 1,
+			},
+			{
+				name: `Merge Target ${RUN_ID}`,
+				slug: `merge-target-${RUN_ID}`,
+				sortOrder: 2,
+			},
 			{ name: `Blocked ${RUN_ID}`, slug: `blocked-${RUN_ID}`, sortOrder: 3 },
 			{ name: `Empty ${RUN_ID}`, slug: `empty-${RUN_ID}`, sortOrder: 4 },
 		])
-		.returning({ id: aspirationCategories.id, name: aspirationCategories.name });
+		.returning({
+			id: aspirationCategories.id,
+			name: aspirationCategories.name,
+		});
 
 	const categoryId = (name: string) =>
 		categories.find((row) => row.name.startsWith(name))?.id ?? "";
@@ -110,6 +120,7 @@ beforeAll(async () => {
 				title: "Aspirasi bernama",
 				description: "Deskripsi",
 				isAnonymous: false,
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
@@ -117,24 +128,28 @@ beforeAll(async () => {
 				title: "Aspirasi anonim",
 				description: "Deskripsi",
 				isAnonymous: true,
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeSourceId,
 				title: "Gabung satu",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeSourceId,
 				title: "Gabung dua",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 			{
 				userId: regularUserId,
 				categoryId: mergeTargetId,
 				title: "Untuk disetujui",
 				description: "Deskripsi",
+				publishedAt: new Date(),
 			},
 		])
 		.returning({ id: aspirations.id, title: aspirations.title });
@@ -143,6 +158,7 @@ beforeAll(async () => {
 		created.find((row) => row.title === title)?.id ?? "";
 	namedAspirationId = aspirationId("Aspirasi bernama");
 	anonymousAspirationId = aspirationId("Aspirasi anonim");
+	approvedAspirationId = aspirationId("Untuk disetujui");
 });
 
 afterAll(async () => {
@@ -178,33 +194,24 @@ describe("admin API (e2e)", () => {
 			items: { id: string; authorName: string | null }[];
 		};
 		const named = body.items.find((item) => item.id === namedAspirationId);
-		const anonymous = body.items.find((item) => item.id === anonymousAspirationId);
+		const anonymous = body.items.find(
+			(item) => item.id === anonymousAspirationId,
+		);
 
-		expect(named?.authorName).toBe("E** A****");
+		expect(named?.authorName).toBe("E*E A***n");
 		expect(anonymous?.authorName).toBeNull();
 	});
 
-	test("approve publishes the aspiration", async () => {
-		const list = await request(
-			`/admin/aspirations?q=Untuk%20disetujui`,
-			{},
-			adminCookie,
-		);
-		const body = (await list.json()) as { items: { id: string }[] };
-		const id = body.items[0].id;
-
-		const res = await request(
-			`/admin/aspirations/${id}/approve`,
-			{ method: "POST" },
-			adminCookie,
-		);
-		expect(res.status).toBe(204);
-
+	test("new aspirations are accepted and published on creation", async () => {
 		const [row] = await db
-			.select({ status: aspirations.moderationStatus })
+			.select({
+				handling: aspirations.handlingStatus,
+				publishedAt: aspirations.publishedAt,
+			})
 			.from(aspirations)
-			.where(inArray(aspirations.id, [id]));
-		expect(row.status).toBe("published");
+			.where(inArray(aspirations.id, [approvedAspirationId]));
+		expect(row.handling).toBe("accepted");
+		expect(row.publishedAt).not.toBeNull();
 	});
 
 	test("reject requires a non-empty reason", async () => {
@@ -227,13 +234,83 @@ describe("admin API (e2e)", () => {
 
 		const [row] = await db
 			.select({
-				status: aspirations.moderationStatus,
+				handling: aspirations.handlingStatus,
 				reason: aspirations.rejectionReason,
 			})
 			.from(aspirations)
 			.where(inArray(aspirations.id, [namedAspirationId]));
-		expect(row.status).toBe("rejected");
+		expect(row.handling).toBe("rejected");
 		expect(row.reason).toBe("Duplikat dengan aspirasi lain.");
+	});
+
+	test("handling endpoint rejects the rejected status", async () => {
+		const res = await request(
+			`/admin/aspirations/${approvedAspirationId}/handling`,
+			{
+				method: "PATCH",
+				body: JSON.stringify({ handlingStatus: "rejected" }),
+			},
+			adminCookie,
+		);
+		expect(res.status).toBe(422);
+	});
+
+	test("a rejected aspiration can move back to an active status and clears its reason", async () => {
+		const res = await request(
+			`/admin/aspirations/${namedAspirationId}/handling`,
+			{
+				method: "PATCH",
+				body: JSON.stringify({ handlingStatus: "under_review" }),
+			},
+			adminCookie,
+		);
+		expect(res.status).toBe(204);
+
+		const [row] = await db
+			.select({
+				handling: aspirations.handlingStatus,
+				reason: aspirations.rejectionReason,
+				publishedAt: aspirations.publishedAt,
+			})
+			.from(aspirations)
+			.where(inArray(aspirations.id, [namedAspirationId]));
+		expect(row.handling).toBe("under_review");
+		expect(row.reason).toBeNull();
+		expect(row.publishedAt).not.toBeNull();
+	});
+
+	test("handling can be updated on any aspiration", async () => {
+		const res = await request(
+			`/admin/aspirations/${approvedAspirationId}/handling`,
+			{
+				method: "PATCH",
+				body: JSON.stringify({ handlingStatus: "in_progress" }),
+			},
+			adminCookie,
+		);
+		expect(res.status).toBe(204);
+	});
+
+	test("official response is trimmed and rejects blank text", async () => {
+		const blank = await request(
+			`/admin/aspirations/${namedAspirationId}/response`,
+			{ method: "PUT", body: JSON.stringify({ text: "   " }) },
+			adminCookie,
+		);
+		expect(blank.status).toBe(422);
+
+		const saved = await request(
+			`/admin/aspirations/${namedAspirationId}/response`,
+			{ method: "PUT", body: JSON.stringify({ text: "  Terima kasih.  " }) },
+			adminCookie,
+		);
+		expect(saved.status).toBe(204);
+
+		const [row] = await db
+			.select({ text: aspirations.officialResponse })
+			.from(aspirations)
+			.where(inArray(aspirations.id, [namedAspirationId]));
+		expect(row.text).toBe("Terima kasih.");
 	});
 
 	test("a category with aspirations cannot be deleted", async () => {

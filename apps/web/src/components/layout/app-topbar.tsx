@@ -3,11 +3,13 @@ import {
 	DropdownMenu,
 	DropdownMenuContent,
 	DropdownMenuItem,
+	DropdownMenuLabel,
+	DropdownMenuSeparator,
 	DropdownMenuTrigger,
 } from "@dinus-aspiration/ui/components/dropdown-menu";
 import { SidebarTrigger } from "@dinus-aspiration/ui/components/sidebar";
 import { useRouter } from "@tanstack/react-router";
-import { ChevronDown, LogOut } from "lucide-react";
+import { LogOut } from "lucide-react";
 import { type AuthUser, logout } from "#/features/auth";
 
 export function AppTopbar({ user }: { user: AuthUser }) {
@@ -24,22 +26,22 @@ export function AppTopbar({ user }: { user: AuthUser }) {
 
 			<DropdownMenu>
 				<DropdownMenuTrigger asChild>
-					<Button variant="ghost" className="h-auto gap-3 px-2 py-1.5">
+					<Button variant="ghost" className="h-auto rounded-full p-0">
 						<span className="grid size-9 place-items-center rounded-full bg-brand-soft text-sm font-bold text-brand">
 							{user.name.charAt(0).toUpperCase()}
 						</span>
-						<span className="text-left">
-							<span className="block text-sm font-semibold text-foreground">
-								{user.name}
-							</span>
-							<span className="block text-xs text-muted-foreground">
-								{user.role === "admin" ? "Admin" : "Mahasiswa"}
-							</span>
-						</span>
-						<ChevronDown className="size-4 text-muted-foreground" />
 					</Button>
 				</DropdownMenuTrigger>
-				<DropdownMenuContent align="end" className="w-48">
+				<DropdownMenuContent align="end" className="w-56">
+					<DropdownMenuLabel className="flex flex-col gap-0.5 px-2 py-1.5">
+						<span className="text-sm font-semibold text-foreground">
+							{user.name}
+						</span>
+						<span className="text-xs font-normal text-muted-foreground">
+							{user.email}
+						</span>
+					</DropdownMenuLabel>
+					<DropdownMenuSeparator />
 					<DropdownMenuItem onSelect={handleLogout}>
 						<LogOut />
 						Keluar

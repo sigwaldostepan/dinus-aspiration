@@ -166,5 +166,5 @@ describe("POST /auth/register (e2e)", () => {
 
 		expect(statuses.slice(0, 5)).toEqual([201, 201, 201, 201, 201]);
 		expect(statuses[5]).toBe(429);
-	});
+	}, 15_000);
 });

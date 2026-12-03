@@ -1,6 +1,6 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { CircleHelp, Megaphone, Plus } from "lucide-react";
+import { Megaphone, Plus } from "lucide-react";
 import { submitAspirationPath } from "../paths";
 import type { HomeUser } from "../types";
 

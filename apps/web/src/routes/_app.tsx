@@ -1,10 +1,10 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { AppLayout } from "#/components/layout/app-layout";
-import { getMe } from "#/features/auth";
+import { meQueryOptions } from "#/features/auth";
 
 export const Route = createFileRoute("/_app")({
-	loader: async () => {
-		const user = await getMe();
+	loader: async ({ context }) => {
+		const user = await context.queryClient.ensureQueryData(meQueryOptions);
 		if (!user) throw redirect({ to: "/login" });
 		return { user };
 	},

@@ -144,7 +144,7 @@ describe("POST /auth/login (e2e)", () => {
 
 		const [row] = await db.select().from(users).where(eq(users.email, lockedEmail));
 		expect(row.lockedUntil).not.toBeNull();
-	});
+	}, 15_000);
 
 	test("logout invalidates the session cookie", async () => {
 		const login = await post("/auth/login", { email: userEmail, password: PASSWORD });

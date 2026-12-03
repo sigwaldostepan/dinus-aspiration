@@ -1,9 +1,11 @@
-import { and, asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, count, desc, eq, inArray } from "drizzle-orm";
 import { db } from "../../infra/database/database";
 import {
 	aspirationAttachments,
 	aspirationCategories,
+	aspirationComments,
 	aspirations,
+	aspirationVotes,
 } from "../../infra/database/schema";
 
 export abstract class AspirationRepository {
@@ -59,6 +61,8 @@ export abstract class AspirationRepository {
 					title: values.title,
 					description: values.description,
 					isAnonymous: values.isAnonymous,
+					handlingStatus: "accepted",
+					publishedAt: new Date(),
 				})
 				.returning();
 
@@ -121,12 +125,38 @@ export abstract class AspirationRepository {
 					.from(aspirationAttachments)
 					.where(inArray(aspirationAttachments.aspirationId, ids))
 			: [];
+		const votes = ids.length
+			? await db
+					.select({
+						aspirationId: aspirationVotes.aspirationId,
+						total: count(),
+					})
+					.from(aspirationVotes)
+					.where(inArray(aspirationVotes.aspirationId, ids))
+					.groupBy(aspirationVotes.aspirationId)
+			: [];
+		const comments = ids.length
+			? await db
+					.select({
+						aspirationId: aspirationComments.aspirationId,
+						total: count(),
+					})
+					.from(aspirationComments)
+					.where(inArray(aspirationComments.aspirationId, ids))
+					.groupBy(aspirationComments.aspirationId)
+			: [];
 
 		return rows.map((row) => ({
 			...row,
 			attachments: attachments.filter(
 				(item) => item.aspirationId === row.aspiration.id && item.uploadedAt,
 			),
+			voteCount:
+				votes.find((item) => item.aspirationId === row.aspiration.id)?.total ??
+				0,
+			commentCount:
+				comments.find((item) => item.aspirationId === row.aspiration.id)
+					?.total ?? 0,
 		}));
 	}
 }

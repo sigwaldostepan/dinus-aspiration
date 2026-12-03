@@ -87,7 +87,12 @@ async function seed(password: string) {
 	const terpakai = idOf(title("terpakai"));
 	const sumber = idOf(title("sumber"));
 
-	const base = { userId: author.id, description: "Deskripsi uji." };
+	const base = {
+		userId: author.id,
+		description: "Deskripsi uji.",
+		handlingStatus: "accepted" as const,
+		publishedAt: new Date(),
+	};
 	const bulk = Array.from({ length: 12 }, (_, index) => ({
 		...base,
 		categoryId: tujuan,
@@ -95,19 +100,17 @@ async function seed(password: string) {
 	}));
 
 	await db.insert(aspirations).values([
+		{ ...base, categoryId: tujuan, title: title("published") },
+		{ ...base, categoryId: tujuan, title: title("approve") },
 		{
 			...base,
 			categoryId: tujuan,
-			title: title("published"),
-			moderationStatus: "published",
+			title: title("reject"),
 		},
-		{ ...base, categoryId: tujuan, title: title("approve") },
-		{ ...base, categoryId: tujuan, title: title("reject") },
 		{
 			...base,
 			categoryId: tujuan,
 			title: title("review"),
-			moderationStatus: "needs_review",
 			handlingStatus: "in_progress",
 		},
 		{

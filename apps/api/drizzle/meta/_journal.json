@@ -43,6 +43,55 @@
       "when": 1796015734096,
       "tag": "0005_fine_sasquatch",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796041121530,
+      "tag": "0006_ai_topics",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796091486336,
+      "tag": "0007_remove_needs_review_add_official_response",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796092146190,
+      "tag": "0008_needy_richard_fisk",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796176436977,
+      "tag": "0009_add_rejected_handling_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796176465931,
+      "tag": "0010_backfill_aspiration_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796176481171,
+      "tag": "0011_drop_moderation_status",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796186989188,
+      "tag": "0012_topic_keywords_description",
+      "breakpoints": true
     }
   ]
 }

@@ -1,27 +1,4 @@
-import type { HandlingStatus, ModerationStatus } from "../types";
-
-const moderationStyles = {
-	pending_moderation: {
-		label: "Menunggu Moderasi",
-		className: "bg-warning-soft text-warning-strong",
-		dot: "bg-warning",
-	},
-	published: {
-		label: "Dipublikasikan",
-		className: "bg-success-soft text-success-strong",
-		dot: "bg-success",
-	},
-	rejected: {
-		label: "Ditolak",
-		className: "bg-destructive-soft text-destructive-strong",
-		dot: "bg-destructive",
-	},
-	needs_review: {
-		label: "Perlu Pemeriksaan",
-		className: "bg-info-soft text-info-strong",
-		dot: "bg-info",
-	},
-} satisfies Record<ModerationStatus, unknown>;
+import type { HandlingStatus } from "../types";
 
 const handlingStyles = {
 	accepted: {
@@ -44,6 +21,11 @@ const handlingStyles = {
 		className: "bg-success-soft text-success-strong",
 		dot: "bg-success",
 	},
+	rejected: {
+		label: "Ditolak",
+		className: "bg-destructive-soft text-destructive-strong",
+		dot: "bg-destructive",
+	},
 } satisfies Record<HandlingStatus, unknown>;
 
 function Pill({
@@ -65,11 +47,6 @@ function Pill({
 	);
 }
 
-export function ModerationBadge({ status }: { status: ModerationStatus }) {
-	return <Pill {...moderationStyles[status]} />;
-}
-
-export function HandlingBadge({ status }: { status: HandlingStatus | null }) {
-	if (!status) return <span className="text-muted-foreground">—</span>;
+export function HandlingBadge({ status }: { status: HandlingStatus }) {
 	return <Pill {...handlingStyles[status]} />;
 }

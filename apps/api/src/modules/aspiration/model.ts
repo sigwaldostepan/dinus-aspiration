@@ -29,9 +29,9 @@ const aspiration = t.Object({
 	description: t.String(),
 	isAnonymous: t.Boolean(),
 	category,
-	moderationStatus: t.String(),
-	handlingStatus: t.Nullable(t.String()),
+	handlingStatus: t.String(),
 	rejectionReason: t.Nullable(t.String()),
+	publishedAt: t.Nullable(t.String()),
 	attachments: t.Array(attachment),
 	createdAt: t.String(),
 });
@@ -56,7 +56,12 @@ export const AspirationModel = {
 	}),
 	confirmParams: t.Object({ id: t.String({ format: "uuid" }) }),
 	categories: t.Array(category),
-	list: t.Array(aspiration),
+	list: t.Array(
+		t.Intersect([
+			aspiration,
+			t.Object({ voteCount: t.Number(), commentCount: t.Number() }),
+		]),
+	),
 	message: t.Object({ message: t.String() }),
 } as const;
 

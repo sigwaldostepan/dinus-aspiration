@@ -64,9 +64,9 @@ export abstract class AspirationService {
 				description: aspiration.description,
 				isAnonymous: aspiration.isAnonymous,
 				category,
-				moderationStatus: aspiration.moderationStatus,
 				handlingStatus: aspiration.handlingStatus,
 				rejectionReason: aspiration.rejectionReason,
+				publishedAt: aspiration.publishedAt?.toISOString() ?? null,
 				attachments: [],
 				createdAt: aspiration.createdAt.toISOString(),
 			},
@@ -96,9 +96,9 @@ export abstract class AspirationService {
 			description: row.aspiration.description,
 			isAnonymous: row.aspiration.isAnonymous,
 			category: row.category,
-			moderationStatus: row.aspiration.moderationStatus,
 			handlingStatus: row.aspiration.handlingStatus,
 			rejectionReason: row.aspiration.rejectionReason,
+			publishedAt: row.aspiration.publishedAt?.toISOString() ?? null,
 			attachments: row.attachments.map((item) => ({
 				id: item.id,
 				name: item.originalName,
@@ -106,6 +106,8 @@ export abstract class AspirationService {
 				size: item.sizeBytes,
 			})),
 			createdAt: row.aspiration.createdAt.toISOString(),
+			voteCount: row.voteCount,
+			commentCount: row.commentCount,
 		}));
 	}
 }

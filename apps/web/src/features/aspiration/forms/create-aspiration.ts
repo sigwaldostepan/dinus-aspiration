@@ -1,8 +1,9 @@
 import { useForm } from "@tanstack/react-form";
 import { useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { confirmAttachment, createAspiration, uploadAttachment } from "../api";
+import { ApiError } from "#/lib/api";
 import { MAX_ATTACHMENT_BYTES, MAX_ATTACHMENTS } from "../constants";
+import { useCreateAspirationMutation } from "../mutations";
 
 function validateTitle(value: string) {
 	if (!value.trim()) return "Judul aspirasi wajib diisi.";
@@ -70,6 +71,7 @@ export function formatSize(bytes: number) {
 
 export function useCreateAspirationForm() {
 	const router = useRouter();
+	const createMutation = useCreateAspirationMutation();
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
 	const form = useForm({
@@ -84,32 +86,27 @@ export function useCreateAspirationForm() {
 		onSubmit: async ({ value }) => {
 			setSubmitError(null);
 			if (!value.categoryId) return;
-			const result = await createAspiration({
-				title: value.title,
-				description: value.description,
-				categoryId: value.categoryId,
-				isAnonymous: value.anonymous,
-				attachments: value.files.map((file) => ({
-					name: file.name,
-					type: file.type,
-					size: file.size,
-				})),
-				declaration: true,
-			});
-
-			if (!result.ok) return setSubmitError(result.message);
-
-			const failed: string[] = [];
-			for (let index = 0; index < result.data.uploads.length; index++) {
-				const upload = result.data.uploads[index];
-				const file = value.files[index];
-				const uploaded = await uploadAttachment(upload.url, file);
-				if (!uploaded) {
-					failed.push(file.name);
-					continue;
-				}
-				const confirmed = await confirmAttachment(upload.attachmentId);
-				if (!confirmed.ok) failed.push(file.name);
+			let failed: string[];
+			try {
+				failed = await createMutation.mutateAsync({
+					input: {
+						title: value.title,
+						description: value.description,
+						categoryId: value.categoryId,
+						isAnonymous: value.anonymous,
+						attachments: value.files.map((file) => ({
+							name: file.name,
+							type: file.type,
+							size: file.size,
+						})),
+						declaration: true,
+					},
+					files: value.files,
+				});
+			} catch (caught) {
+				return setSubmitError(
+					caught instanceof ApiError ? caught.message : String(caught),
+				);
 			}
 
 			if (failed.length > 0) {
@@ -118,7 +115,7 @@ export function useCreateAspirationForm() {
 				);
 			}
 
-			await router.navigate({ to: "/aspirations/mine" });
+			await router.navigate({ to: "/my-aspirations" });
 		},
 	});
 

@@ -15,13 +15,15 @@ RUN --mount=type=cache,target=/root/.bun/install/cache \
 
 COPY apps/api apps/api
 WORKDIR /app/apps/api
-RUN bun build --compile --minify --outfile server src/index.ts
+RUN bun build --compile --minify --outfile server src/index.ts \
+	&& bun build --compile --minify --outfile worker src/worker.ts
 
 FROM gcr.io/distroless/base-debian12:nonroot
 WORKDIR /app
 ENV NODE_ENV=production
 
 COPY --from=build /app/apps/api/server ./server
+COPY --from=build /app/apps/api/worker ./worker
 # Read at runtime by the migrator, relative to the working directory.
 COPY --from=build /app/apps/api/drizzle ./drizzle
 

@@ -52,3 +52,25 @@ export async function api<T>(
 
 	return { ok: true, data: body as T };
 }
+
+export class ApiError extends Error {
+	status: number;
+
+	constructor(status: number, message: string) {
+		super(message);
+		this.name = "ApiError";
+		this.status = status;
+	}
+}
+
+export async function unwrap<T>(promise: Promise<ApiResult<T>>): Promise<T> {
+	const result = await promise;
+	if (!result.ok) throw new ApiError(result.status, result.message);
+	return result.data;
+}
+
+export function errorMessage(error: unknown) {
+	return error instanceof Error
+		? error.message
+		: "Terjadi kesalahan. Coba lagi.";
+}

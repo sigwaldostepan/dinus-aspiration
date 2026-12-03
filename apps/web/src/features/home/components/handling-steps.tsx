@@ -2,7 +2,10 @@ import { handlingSteps } from "../mock-data";
 
 export function HandlingSteps() {
 	return (
-		<section className="rounded-xl border bg-card p-6">
+		<section
+			id="alur-penanganan"
+			className="scroll-mt-24 rounded-xl border bg-card p-6"
+		>
 			<div className="flex flex-wrap items-end justify-between gap-2">
 				<h2 className="font-heading text-xl font-bold">
 					Bagaimana aspirasi ditindaklanjuti

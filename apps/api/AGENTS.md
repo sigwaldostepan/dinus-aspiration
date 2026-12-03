@@ -23,7 +23,7 @@ Guidelines for working in `apps/api` (Elysia). Follow the [Elysia best practices
 - Storage: S3-compatible API on Supabase Storage (`src/infra/storage/s3.ts`).
 - Database migrations are generated with `drizzle-kit` into `apps/api/drizzle/`. Do not edit generated migration files by hand.
 - Required env variables are listed in `apps/api/.env.example`. Add new variables there too.
-- Deployment: Netlify, one site with base directory `apps/api`. Config in `netlify.toml` (Node 24). Secrets are set in the Netlify UI, never in `netlify.toml` (functions cannot read it).
+- Deployment: Render, from `apps/api/Dockerfile` (build context: repo root). The web service runs `./server` and the cron job runs `./worker`. Secrets are set in the Render dashboard, never in committed files.
 - CORS origins come from `env.CORS_ORIGIN`. Do not hardcode origins.
 
 ## Rules

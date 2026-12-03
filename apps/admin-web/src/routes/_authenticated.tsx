@@ -6,21 +6,21 @@ import {
 	useRouterState,
 } from "@tanstack/react-router";
 import { CampusShell } from "#/components/layout/campus-shell";
-import { getMe, logout } from "#/features/auth";
+import { meQueryOptions, useLogoutMutation } from "#/features/auth";
 
 export const Route = createFileRoute("/_authenticated")({
-	loader: async () => {
-		const user = await getMe();
+	loader: async ({ context }) => {
+		const user = await context.queryClient.ensureQueryData(meQueryOptions);
 		if (!user) throw redirect({ to: "/login" });
 		return { user };
 	},
-	staleTime: 5 * 60 * 1000,
 	component: AuthenticatedLayout,
 });
 
 function AuthenticatedLayout() {
 	const { user } = Route.useLoaderData();
 	const router = useRouter();
+	const logoutMutation = useLogoutMutation();
 	const pathname = useRouterState({
 		select: (state) => state.location.pathname,
 	});
@@ -31,7 +31,7 @@ function AuthenticatedLayout() {
 			: "Dashboard Pengelolaan Aspirasi";
 
 	async function handleLogout() {
-		await logout();
+		await logoutMutation.mutateAsync();
 		await router.invalidate();
 	}
 
