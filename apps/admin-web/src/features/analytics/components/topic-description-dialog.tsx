@@ -9,9 +9,9 @@ import {
 } from "@dinus-aspiration/ui/components/dialog";
 import { Label } from "@dinus-aspiration/ui/components/label";
 import { Textarea } from "@dinus-aspiration/ui/components/textarea";
-import { useRouter } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { updateTopicDescription } from "../api";
+import { ApiError } from "#/lib/api";
+import { useUpdateTopicDescriptionMutation } from "../mutations";
 import type { TopicResult } from "../types";
 
 const MAX_DESCRIPTION = 500;
@@ -23,10 +23,10 @@ export function TopicDescriptionDialog({
 	topic: TopicResult | null;
 	onOpenChange: (open: boolean) => void;
 }) {
-	const router = useRouter();
+	const updateMutation = useUpdateTopicDescriptionMutation();
 	const [description, setDescription] = useState("");
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = updateMutation.isPending;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset whenever a different topic opens
 	useEffect(() => {
@@ -39,16 +39,18 @@ export function TopicDescriptionDialog({
 
 	async function handleSave() {
 		if (!topic || !canSubmit) return;
-		setBusy(true);
 		setError(null);
-		const result = await updateTopicDescription(topic.id, description.trim());
-		setBusy(false);
-		if (!result.ok) {
-			setError(result.message);
+		try {
+			await updateMutation.mutateAsync({
+				id: topic.id,
+				description: description.trim(),
+			});
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
 		onOpenChange(false);
-		await router.invalidate();
 	}
 
 	return (

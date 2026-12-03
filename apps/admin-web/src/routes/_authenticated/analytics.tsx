@@ -1,14 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
-import {
-	AnalyticsPage,
-	getAnalyticsOverview,
-	getCategoryDistribution,
-	getFrequency,
-	getStatusDistribution,
-	getTopicResults,
-} from "#/features/analytics";
+import type { AnalyticsRange } from "#/features/analytics";
+import { AnalyticsPage, analyticsQueries } from "#/features/analytics";
 
-type AnalyticsSearch = { from?: string; to?: string };
+type AnalyticsSearch = AnalyticsRange;
 
 export const Route = createFileRoute("/_authenticated/analytics")({
 	validateSearch: (search: Record<string, unknown>): AnalyticsSearch => ({
@@ -16,33 +10,22 @@ export const Route = createFileRoute("/_authenticated/analytics")({
 		to: typeof search.to === "string" ? search.to : undefined,
 	}),
 	loaderDeps: ({ search }) => search,
-	loader: async ({ deps }) => {
-		const [overview, categories, statuses, topics, frequency] =
-			await Promise.all([
-				getAnalyticsOverview(deps),
-				getCategoryDistribution(deps),
-				getStatusDistribution(deps),
-				getTopicResults(deps),
-				getFrequency(deps),
-			]);
-		if (!overview.ok) throw new Error(overview.message);
-		if (!categories.ok) throw new Error(categories.message);
-		if (!statuses.ok) throw new Error(statuses.message);
-		if (!topics.ok) throw new Error(topics.message);
-		if (!frequency.ok) throw new Error(frequency.message);
-		return {
-			overview: overview.data,
-			categories: categories.data,
-			statuses: statuses.data,
-			topics: topics.data,
-			frequency: frequency.data,
-		};
+	loader: async ({ context, deps }) => {
+		const queries = analyticsQueries(deps);
+		const { queryClient } = context;
+		await Promise.all([
+			queryClient.ensureQueryData(queries.overview),
+			queryClient.ensureQueryData(queries.categories),
+			queryClient.ensureQueryData(queries.statuses),
+			queryClient.ensureQueryData(queries.topics),
+			queryClient.ensureQueryData(queries.frequency),
+		]);
+		return { range: deps };
 	},
 	component: AnalyticsRoutePage,
 });
 
 function AnalyticsRoutePage() {
-	const data = Route.useLoaderData();
-	const search = Route.useSearch();
-	return <AnalyticsPage {...data} range={search} />;
+	const { range } = Route.useLoaderData();
+	return <AnalyticsPage range={range} />;
 }

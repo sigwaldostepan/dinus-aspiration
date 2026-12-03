@@ -11,8 +11,9 @@ import { Label } from "@dinus-aspiration/ui/components/label";
 import { Textarea } from "@dinus-aspiration/ui/components/textarea";
 import { MessageSquare } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ApiError } from "#/lib/api";
 import { formatDate } from "#/lib/format";
-import { saveOfficialResponse } from "../api";
+import { useSaveResponseMutation } from "../mutations";
 import type { ResponseItem } from "../types";
 
 const MAX_TEXT = 1000;
@@ -28,9 +29,10 @@ export function RespondDialog({
 	onOpenChange,
 	onSaved,
 }: RespondDialogProps) {
+	const saveMutation = useSaveResponseMutation();
 	const [text, setText] = useState("");
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = saveMutation.isPending;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset whenever a different aspiration opens
 	useEffect(() => {
@@ -43,12 +45,12 @@ export function RespondDialog({
 
 	async function handleConfirm() {
 		if (!item || !canSubmit) return;
-		setBusy(true);
 		setError(null);
-		const result = await saveOfficialResponse(item.id, text.trim());
-		setBusy(false);
-		if (!result.ok) {
-			setError(result.message);
+		try {
+			await saveMutation.mutateAsync({ id: item.id, text: text.trim() });
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
 		onSaved();

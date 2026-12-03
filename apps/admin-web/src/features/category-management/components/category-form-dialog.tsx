@@ -12,8 +12,12 @@ import { Label } from "@dinus-aspiration/ui/components/label";
 import { Textarea } from "@dinus-aspiration/ui/components/textarea";
 import { FolderOpen } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ApiError } from "#/lib/api";
 import { formatDate } from "#/lib/format";
-import { createCategory, updateCategory } from "../api";
+import {
+	useCreateCategoryMutation,
+	useUpdateCategoryMutation,
+} from "../mutations";
 import type { AdminCategory } from "../types";
 
 type CategoryFormDialogProps = {
@@ -31,10 +35,12 @@ export function CategoryFormDialog({
 	onOpenChange,
 	onSaved,
 }: CategoryFormDialogProps) {
+	const createMutation = useCreateCategoryMutation();
+	const updateMutation = useUpdateCategoryMutation();
 	const [name, setName] = useState("");
 	const [description, setDescription] = useState("");
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = createMutation.isPending || updateMutation.isPending;
 
 	useEffect(() => {
 		if (!open) return;
@@ -57,17 +63,15 @@ export function CategoryFormDialog({
 			return;
 		}
 
-		setBusy(true);
 		setError(null);
-		const payload = { name: trimmed, description: description.trim() };
-		const result =
-			mode === "edit" && category
-				? await updateCategory(category.id, payload)
-				: await createCategory(payload);
-		setBusy(false);
-
-		if (!result.ok) {
-			setError(result.message);
+		const input = { name: trimmed, description: description.trim() };
+		try {
+			if (mode === "edit" && category)
+				await updateMutation.mutateAsync({ id: category.id, input });
+			else await createMutation.mutateAsync(input);
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
 		onSaved();

@@ -1,24 +1,24 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { AppLayout } from "#/components/layout/app-layout";
-import { getMyAspirations } from "#/features/aspiration";
-import { getMe, logout } from "#/features/auth";
+import { myAspirationsQuery } from "#/features/aspiration";
+import { meQueryOptions, useLogoutMutation } from "#/features/auth";
 import { type DashboardData, DashboardPage } from "#/features/dashboard";
 import { HomePage } from "#/features/home";
-import { getTopTopics } from "#/features/topics";
+import { topicListQuery } from "#/features/topics";
 
 export const Route = createFileRoute("/")({
-	loader: async () => {
-		const user = await getMe();
+	loader: async ({ context }) => {
+		const user = await context.queryClient.ensureQueryData(meQueryOptions);
 		if (!user) return { user: null, dashboard: null };
 
 		const [mine, topics] = await Promise.all([
-			getMyAspirations(),
-			getTopTopics("week"),
+			context.queryClient.ensureQueryData(myAspirationsQuery()),
+			context.queryClient.ensureQueryData(topicListQuery("week")),
 		]);
 
 		const dashboard: DashboardData = {
-			mine: mine.ok ? mine.data : [],
-			topics: topics.ok ? topics.data.items : [],
+			mine,
+			topics: topics.items,
 		};
 
 		return { user, dashboard };
@@ -29,9 +29,10 @@ export const Route = createFileRoute("/")({
 function IndexPage() {
 	const { user, dashboard } = Route.useLoaderData();
 	const router = useRouter();
+	const logoutMutation = useLogoutMutation();
 
 	async function handleLogout() {
-		await logout();
+		await logoutMutation.mutateAsync();
 		await router.invalidate();
 	}
 

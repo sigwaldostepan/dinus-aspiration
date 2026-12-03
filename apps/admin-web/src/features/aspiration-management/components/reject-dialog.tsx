@@ -11,8 +11,9 @@ import { Label } from "@dinus-aspiration/ui/components/label";
 import { Textarea } from "@dinus-aspiration/ui/components/textarea";
 import { Ban } from "lucide-react";
 import { useEffect, useState } from "react";
+import { ApiError } from "#/lib/api";
 import { formatDate } from "#/lib/format";
-import { rejectAspiration } from "../api";
+import { useRejectAspirationMutation } from "../mutations";
 import type { AdminAspiration } from "../types";
 
 const REASONS = [
@@ -35,10 +36,11 @@ export function RejectDialog({
 	onOpenChange,
 	onRejected,
 }: RejectDialogProps) {
+	const rejectMutation = useRejectAspirationMutation();
 	const [reason, setReason] = useState("");
 	const [note, setNote] = useState("");
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = rejectMutation.isPending;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: reset whenever a different aspiration opens
 	useEffect(() => {
@@ -54,12 +56,12 @@ export function RejectDialog({
 		if (!aspiration || !canSubmit) return;
 		const message =
 			reason === "Lainnya" ? note.trim() : `${reason}. ${note.trim()}`;
-		setBusy(true);
 		setError(null);
-		const result = await rejectAspiration(aspiration.id, message);
-		setBusy(false);
-		if (!result.ok) {
-			setError(result.message);
+		try {
+			await rejectMutation.mutateAsync({ id: aspiration.id, reason: message });
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
 		onRejected();

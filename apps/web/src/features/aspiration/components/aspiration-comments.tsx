@@ -2,12 +2,13 @@ import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
 import { Textarea } from "@dinus-aspiration/ui/components/textarea";
 import { Heart, Reply } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { errorMessage } from "#/lib/api";
 import {
-	createAspirationComment,
-	getAspirationComments,
-	toggleCommentLike,
-} from "../api";
+	useCreateCommentMutation,
+	useToggleCommentLikeMutation,
+} from "../mutations";
+import { useAspirationComments } from "../queries";
 import type { AspirationComment } from "../types";
 import { AspirationBadge } from "./aspiration-badge";
 
@@ -19,45 +20,30 @@ const dateFormatter = new Intl.DateTimeFormat("id-ID", {
 	minute: "2-digit",
 });
 
-export function AspirationComments({
-	aspirationId,
-	onCountChange,
-}: {
-	aspirationId: string;
-	onCountChange: (count: number) => void;
-}) {
-	const [comments, setComments] = useState<AspirationComment[]>([]);
+export function AspirationComments({ aspirationId }: { aspirationId: string }) {
+	const { data: comments = [] } = useAspirationComments(aspirationId);
+	const createComment = useCreateCommentMutation(aspirationId);
+	const toggleLike = useToggleCommentLikeMutation(aspirationId);
 	const [body, setBody] = useState("");
 	const [anonymous, setAnonymous] = useState(false);
 	const [replyingTo, setReplyingTo] = useState<string | null>(null);
 	const [replyBody, setReplyBody] = useState("");
 	const [error, setError] = useState<string | null>(null);
 
-	useEffect(() => {
-		getAspirationComments(aspirationId).then((result) => {
-			if (result.ok) setComments(result.data);
-		});
-	}, [aspirationId]);
-
 	async function submit(text: string, parentId?: string) {
 		setError(null);
 		const trimmed = text.trim();
 		if (!trimmed) return false;
 
-		const result = await createAspirationComment(aspirationId, {
-			body: trimmed,
-			parentId,
-			isAnonymous: anonymous,
-		});
-		if (!result.ok) {
-			setError(result.message);
+		try {
+			await createComment.mutateAsync({
+				body: trimmed,
+				parentId,
+				isAnonymous: anonymous,
+			});
+		} catch (caught) {
+			setError(errorMessage(caught));
 			return false;
-		}
-
-		const refreshed = await getAspirationComments(aspirationId);
-		if (refreshed.ok) {
-			setComments(refreshed.data);
-			onCountChange(refreshed.data.length);
 		}
 		return true;
 	}
@@ -73,20 +59,13 @@ export function AspirationComments({
 		}
 	}
 
-	async function toggleLike(comment: AspirationComment) {
-		const result = await toggleCommentLike(comment.id);
-		if (!result.ok) return setError(result.message);
-		setComments((list) =>
-			list.map((item) =>
-				item.id === comment.id
-					? {
-							...item,
-							likeCount: result.data.likeCount,
-							likedByMe: result.data.likedByMe,
-						}
-					: item,
-			),
-		);
+	async function handleLike(comment: AspirationComment) {
+		setError(null);
+		try {
+			await toggleLike.mutateAsync(comment.id);
+		} catch (caught) {
+			setError(errorMessage(caught));
+		}
 	}
 
 	const roots = comments.filter((comment) => !comment.parentId);
@@ -136,7 +115,7 @@ export function AspirationComments({
 					<li key={comment.id} className="flex flex-col gap-2 py-4">
 						<CommentRow
 							comment={comment}
-							onLike={() => toggleLike(comment)}
+							onLike={() => handleLike(comment)}
 							onReply={() => setReplyingTo(comment.id)}
 						/>
 						{replyingTo === comment.id && (
@@ -163,7 +142,7 @@ export function AspirationComments({
 						)}
 						{repliesOf(comment.id).map((reply) => (
 							<div key={reply.id} className="ml-10">
-								<CommentRow comment={reply} onLike={() => toggleLike(reply)} />
+								<CommentRow comment={reply} onLike={() => handleLike(reply)} />
 							</div>
 						))}
 					</li>

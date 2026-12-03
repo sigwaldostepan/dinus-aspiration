@@ -1,10 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getCategories, SubmitAspirationForm } from "#/features/aspiration";
+import { categoriesQuery, SubmitAspirationForm } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/aspirations/new")({
-	loader: async () => {
-		const result = await getCategories();
-		return { categories: result.ok ? result.data : [] };
+	loader: async ({ context }) => {
+		const categories = await context.queryClient.ensureQueryData(
+			categoriesQuery(),
+		);
+		return { categories };
 	},
 	component: NewAspirationPage,
 });

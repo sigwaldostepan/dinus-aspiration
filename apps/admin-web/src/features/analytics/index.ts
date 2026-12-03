@@ -1,11 +1,5 @@
-export {
-	getAnalyticsOverview,
-	getCategoryDistribution,
-	getFrequency,
-	getStatusDistribution,
-	getTopicResults,
-} from "./api";
 export { AnalyticsPage } from "./components/analytics-page";
+export { analyticsQueries, useAnalyticsData } from "./queries";
 export type {
 	AnalyticsOverview,
 	AnalyticsRange,

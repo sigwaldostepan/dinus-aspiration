@@ -11,35 +11,19 @@ import {
 } from "lucide-react";
 import type { ReactNode } from "react";
 import { useState } from "react";
-import type {
-	AnalyticsOverview,
-	AnalyticsRange,
-	CategoryCount,
-	FrequencyPoint,
-	StatusCount,
-	TopicResult,
-} from "../types";
+import { useAnalyticsData } from "../queries";
+import type { AnalyticsRange, StatusCount, TopicResult } from "../types";
 import { FrequencyChart } from "./frequency-chart";
 import { StatusDonut } from "./status-donut";
 import { TopicDescriptionDialog } from "./topic-description-dialog";
 
-export function AnalyticsPage({
-	overview,
-	categories,
-	statuses,
-	topics,
-	frequency,
-	range,
-}: {
-	overview: AnalyticsOverview;
-	categories: CategoryCount[];
-	statuses: StatusCount[];
-	topics: TopicResult[];
-	frequency: FrequencyPoint[];
-	range: AnalyticsRange;
-}) {
+export function AnalyticsPage({ range }: { range: AnalyticsRange }) {
 	const router = useRouter();
+	const data = useAnalyticsData(range);
 	const [editing, setEditing] = useState<TopicResult | null>(null);
+
+	if (!data) return null;
+	const { overview, categories, statuses, topics, frequency } = data;
 	const statusCount = (label: StatusCount["label"]) =>
 		statuses.find((item) => item.label === label)?.count ?? 0;
 	const categoryTotal = categories.reduce((sum, item) => sum + item.count, 0);

@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-	getPublishedAspirations,
+	publishedAspirationsQuery,
 	SearchPage,
 	toApiQuery,
 	validateSearch,
@@ -9,10 +9,11 @@ import {
 export const Route = createFileRoute("/_app/aspirations/")({
 	validateSearch,
 	loaderDeps: ({ search }) => search,
-	loader: async ({ deps }) => {
-		const result = await getPublishedAspirations(toApiQuery(deps));
-		if (!result.ok) throw new Error(result.message);
-		return { list: result.data, search: deps };
+	loader: async ({ context, deps }) => {
+		const list = await context.queryClient.ensureQueryData(
+			publishedAspirationsQuery(toApiQuery(deps)),
+		);
+		return { list, search: deps };
 	},
 	component: JelajahiPage,
 });

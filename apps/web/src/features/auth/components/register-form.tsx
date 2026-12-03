@@ -5,11 +5,13 @@ import { Label } from "@dinus-aspiration/ui/components/label";
 import { revalidateLogic, useForm } from "@tanstack/react-form";
 import { Link, useRouter } from "@tanstack/react-router";
 import { useState } from "react";
-import { register } from "../api";
+import { ApiError } from "#/lib/api";
+import { useRegisterMutation } from "../mutations";
 import { AuthLayout } from "./auth-layout";
 
 export function RegisterForm() {
 	const router = useRouter();
+	const registerMutation = useRegisterMutation();
 	// Server rejection is not a validation rule, so it stays out of the form error map.
 	const [error, setError] = useState<string | null>(null);
 	const form = useForm({
@@ -37,10 +39,11 @@ export function RegisterForm() {
 		},
 		onSubmit: async ({ value }) => {
 			setError(null);
-			const result = await register(value.name, value.email, value.password);
-
-			if (!result.ok) {
-				setError(result.message);
+			try {
+				await registerMutation.mutateAsync(value);
+			} catch (caught) {
+				if (caught instanceof ApiError) setError(caught.message);
+				else throw caught;
 				return;
 			}
 

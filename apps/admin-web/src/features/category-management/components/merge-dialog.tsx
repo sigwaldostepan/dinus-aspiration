@@ -10,7 +10,8 @@ import {
 import { Label } from "@dinus-aspiration/ui/components/label";
 import { ArrowRightLeft } from "lucide-react";
 import { useEffect, useState } from "react";
-import { mergeCategories } from "../api";
+import { ApiError } from "#/lib/api";
+import { useMergeCategoriesMutation } from "../mutations";
 import type { AdminCategory } from "../types";
 
 type MergeDialogProps = {
@@ -26,10 +27,11 @@ export function MergeDialog({
 	onOpenChange,
 	onMerged,
 }: MergeDialogProps) {
+	const mergeMutation = useMergeCategoriesMutation();
 	const [sourceId, setSourceId] = useState("");
 	const [targetId, setTargetId] = useState("");
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = mergeMutation.isPending;
 
 	useEffect(() => {
 		if (!open) return;
@@ -44,15 +46,16 @@ export function MergeDialog({
 
 	async function handleConfirm() {
 		if (!canSubmit) return;
-		setBusy(true);
 		setError(null);
-		const result = await mergeCategories(sourceId, targetId);
-		setBusy(false);
-		if (!result.ok) {
-			setError(result.message);
+		let moved: number;
+		try {
+			({ moved } = await mergeMutation.mutateAsync({ sourceId, targetId }));
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
-		onMerged(result.data.moved);
+		onMerged(moved);
 	}
 
 	return (

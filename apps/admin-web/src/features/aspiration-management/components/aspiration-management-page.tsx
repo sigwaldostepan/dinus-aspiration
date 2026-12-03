@@ -20,11 +20,10 @@ import { ChevronLeft, ChevronRight, Inbox, Search, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { SummaryCard } from "#/components/summary-card";
 import { formatDate } from "#/lib/format";
-import { listAspirations } from "../api";
+import { useAspirationList } from "../queries";
 import type {
 	AdminAspiration,
 	AspirationCounts,
-	AspirationList,
 	HandlingStatus,
 } from "../types";
 import { RejectDialog } from "./reject-dialog";
@@ -54,10 +53,6 @@ export function AspirationManagementPage() {
 	const [handling, setHandling] = useState<HandlingStatus | "">("");
 	const [sort, setSort] = useState<"newest" | "oldest">("newest");
 	const [page, setPage] = useState(1);
-	const [data, setData] = useState<AspirationList | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [error, setError] = useState<string | null>(null);
-	const [refresh, setRefresh] = useState(0);
 	const [rejectTarget, setRejectTarget] = useState<AdminAspiration | null>(
 		null,
 	);
@@ -70,33 +65,15 @@ export function AspirationManagementPage() {
 		return () => clearTimeout(timer);
 	}, [query]);
 
-	// biome-ignore lint/correctness/useExhaustiveDependencies: refresh re-runs the fetch after reject
-	useEffect(() => {
-		let cancelled = false;
-		setLoading(true);
-
-		listAspirations({
-			q: q || undefined,
-			categoryId: categoryId || undefined,
-			handling: handling || undefined,
-			sort,
-			page,
-			pageSize: PAGE_SIZE,
-		}).then((result) => {
-			if (cancelled) return;
-			setLoading(false);
-			if (!result.ok) {
-				setError(result.message);
-				return;
-			}
-			setError(null);
-			setData(result.data);
-		});
-
-		return () => {
-			cancelled = true;
-		};
-	}, [q, categoryId, handling, sort, page, refresh]);
+	const { data, isPending, isFetching, error } = useAspirationList({
+		q: q || undefined,
+		categoryId: categoryId || undefined,
+		handling: handling || undefined,
+		sort,
+		page,
+		pageSize: PAGE_SIZE,
+	});
+	const loading = isPending || isFetching;
 
 	const totalPages = data
 		? Math.max(1, Math.ceil(data.total / data.pageSize))
@@ -106,7 +83,6 @@ export function AspirationManagementPage() {
 
 	function reload() {
 		setRejectTarget(null);
-		setRefresh((value) => value + 1);
 	}
 
 	function selectTab(key: Tab) {
@@ -236,7 +212,7 @@ export function AspirationManagementPage() {
 
 				{error && (
 					<p role="alert" className="px-4 py-2 text-xs text-destructive">
-						{error}
+						{error.message}
 					</p>
 				)}
 

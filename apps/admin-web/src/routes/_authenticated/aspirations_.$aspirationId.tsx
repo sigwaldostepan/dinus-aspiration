@@ -1,9 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { AspirationDetailPage } from "#/features/aspiration-management";
+import {
+	AspirationDetailPage,
+	aspirationDetailQuery,
+} from "#/features/aspiration-management";
 
 export const Route = createFileRoute(
 	"/_authenticated/aspirations_/$aspirationId",
 )({
+	loader: ({ context, params }) =>
+		context.queryClient.ensureQueryData(
+			aspirationDetailQuery(params.aspirationId),
+		),
 	component: AspirationDetailRoute,
 });
 

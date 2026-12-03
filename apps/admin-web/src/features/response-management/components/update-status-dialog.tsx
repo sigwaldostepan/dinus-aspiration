@@ -9,7 +9,8 @@ import {
 } from "@dinus-aspiration/ui/components/dialog";
 import { RefreshCw } from "lucide-react";
 import { useEffect, useState } from "react";
-import { updateHandling } from "../api";
+import { ApiError } from "#/lib/api";
+import { useUpdateResponseHandlingMutation } from "../mutations";
 import type { HandlingStatus, ResponseItem } from "../types";
 
 const STATUS_OPTIONS: { value: HandlingStatus; label: string }[] = [
@@ -29,9 +30,10 @@ export function UpdateStatusDialog({
 	onOpenChange,
 	onUpdated,
 }: UpdateStatusDialogProps) {
+	const updateMutation = useUpdateResponseHandlingMutation();
 	const [status, setStatus] = useState<HandlingStatus | null>(null);
-	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const busy = updateMutation.isPending;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: start from the current status whenever a different aspiration opens
 	useEffect(() => {
@@ -44,12 +46,12 @@ export function UpdateStatusDialog({
 
 	async function handleConfirm() {
 		if (!item || !status) return;
-		setBusy(true);
 		setError(null);
-		const result = await updateHandling(item.id, status);
-		setBusy(false);
-		if (!result.ok) {
-			setError(result.message);
+		try {
+			await updateMutation.mutateAsync({ id: item.id, handlingStatus: status });
+		} catch (caught) {
+			if (caught instanceof ApiError) setError(caught.message);
+			else throw caught;
 			return;
 		}
 		onUpdated();

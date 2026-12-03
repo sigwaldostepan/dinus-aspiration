@@ -2,8 +2,9 @@ import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
 import { ChevronUp, MessageCircle, Paperclip } from "lucide-react";
 import { useState } from "react";
-import { toggleAspirationVote } from "../api";
+import { errorMessage } from "#/lib/api";
 import { HANDLING_LABEL } from "../constants";
+import { useToggleVoteMutation } from "../mutations";
 import type { AspirationDetail as Detail } from "../types";
 import { AspirationBadge } from "./aspiration-badge";
 import { AspirationComments } from "./aspiration-comments";
@@ -19,17 +20,19 @@ const dateFormatter = new Intl.DateTimeFormat("id-ID", {
 });
 
 export function AspirationDetail({ aspiration }: { aspiration: Detail }) {
-	const [voteCount, setVoteCount] = useState(aspiration.voteCount);
-	const [supportedByMe, setSupportedByMe] = useState(aspiration.supportedByMe);
-	const [commentCount, setCommentCount] = useState(aspiration.commentCount);
 	const [voteError, setVoteError] = useState<string | null>(null);
+	const vote = useToggleVoteMutation(aspiration.id);
+	const voteCount = vote.data?.voteCount ?? aspiration.voteCount;
+	const supportedByMe = vote.data?.supportedByMe ?? aspiration.supportedByMe;
+	const commentCount = aspiration.commentCount;
 
 	async function handleVote() {
 		setVoteError(null);
-		const result = await toggleAspirationVote(aspiration.id);
-		if (!result.ok) return setVoteError(result.message);
-		setVoteCount(result.data.voteCount);
-		setSupportedByMe(result.data.supportedByMe);
+		try {
+			await vote.mutateAsync();
+		} catch (caught) {
+			setVoteError(errorMessage(caught));
+		}
 	}
 
 	return (
@@ -108,10 +111,7 @@ export function AspirationDetail({ aspiration }: { aspiration: Detail }) {
 					aspirationId={aspiration.id}
 				/>
 
-				<AspirationComments
-					aspirationId={aspiration.id}
-					onCountChange={setCommentCount}
-				/>
+				<AspirationComments aspirationId={aspiration.id} />
 			</div>
 
 			<aside className="flex flex-col gap-3">

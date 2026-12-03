@@ -1,17 +1,18 @@
 import { createFileRoute } from "@tanstack/react-router";
 import {
-	getTopicDetail,
 	TopicDetailPage,
+	topicDetailQuery,
 	validateTopicSearch,
 } from "#/features/topics";
 
 export const Route = createFileRoute("/_app/topics/$topicId")({
 	validateSearch: validateTopicSearch,
 	loaderDeps: ({ search }) => search,
-	loader: async ({ params, deps }) => {
-		const result = await getTopicDetail(params.topicId, deps.period, deps.date);
-		if (!result.ok) throw new Error(result.message);
-		return { topic: result.data, search: deps };
+	loader: async ({ context, params, deps }) => {
+		const topic = await context.queryClient.ensureQueryData(
+			topicDetailQuery(params.topicId, deps.period, deps.date),
+		);
+		return { topic, search: deps };
 	},
 	component: TopicDetailRoutePage,
 });

@@ -1,16 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { getMyAspirations, MyAspirationsList } from "#/features/aspiration";
+import { MyAspirationsList, myAspirationsQuery } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/my-aspirations")({
-	loader: async () => {
-		const result = await getMyAspirations();
-		return { items: result.ok ? result.data : [] };
-	},
+	loader: ({ context }) =>
+		context.queryClient.ensureQueryData(myAspirationsQuery()),
 	component: MyAspirationsPage,
 });
 
 function MyAspirationsPage() {
-	const { items } = Route.useLoaderData();
+	const items = Route.useLoaderData();
 	return (
 		<div className="mx-auto w-full max-w-6xl px-6 py-8">
 			<h1 className="font-heading text-3xl font-bold">Aspirasi Saya</h1>

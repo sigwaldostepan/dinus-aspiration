@@ -1,8 +1,9 @@
 import { Card } from "@dinus-aspiration/ui/components/card";
+import { useQuery } from "@tanstack/react-query";
 import { Building2, CheckCircle2, History } from "lucide-react";
 import { useState } from "react";
-import { getAspirationResponses } from "../api";
 import { HANDLING_LABEL } from "../constants";
+import { aspirationResponsesQuery } from "../queries";
 import type { TimelineStep } from "../types";
 import { AspirationBadge, type BadgeTone } from "./aspiration-badge";
 
@@ -83,16 +84,11 @@ export function OfficialResponseCard({
 	respondedAt: string | null;
 	aspirationId: string;
 }) {
-	const [history, setHistory] = useState<TimelineStep[] | null>(null);
 	const [open, setOpen] = useState(false);
-
-	async function toggleHistory() {
-		if (!open && history === null) {
-			const result = await getAspirationResponses(aspirationId);
-			if (result.ok) setHistory(result.data);
-		}
-		setOpen((value) => !value);
-	}
+	const { data: history } = useQuery({
+		...aspirationResponsesQuery(aspirationId),
+		enabled: open,
+	});
 
 	if (!response) return null;
 
@@ -116,7 +112,7 @@ export function OfficialResponseCard({
 			)}
 			<button
 				type="button"
-				onClick={toggleHistory}
+				onClick={() => setOpen((value) => !value)}
 				className="flex w-fit items-center gap-1 text-xs font-medium text-action-strong hover:underline"
 			>
 				<History className="size-3.5" />

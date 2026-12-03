@@ -1,12 +1,13 @@
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { ArrowLeft } from "lucide-react";
-import { AspirationDetail, getAspirationDetail } from "#/features/aspiration";
+import { AspirationDetail, aspirationDetailQuery } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/aspirations/$aspirationId")({
-	loader: async ({ params }) => {
-		const result = await getAspirationDetail(params.aspirationId);
-		if (!result.ok) throw new Error(result.message);
-		return { aspiration: result.data };
+	loader: async ({ context, params }) => {
+		const aspiration = await context.queryClient.ensureQueryData(
+			aspirationDetailQuery(params.aspirationId),
+		);
+		return { aspiration };
 	},
 	component: AspirationDetailPage,
 });

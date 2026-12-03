@@ -1,207 +1,17 @@
-import { Badge } from "@dinus-aspiration/ui/components/badge";
 import { Card } from "@dinus-aspiration/ui/components/card";
-import {
-	Tooltip,
-	TooltipContent,
-	TooltipProvider,
-	TooltipTrigger,
-} from "@dinus-aspiration/ui/components/tooltip";
-import { Link, useNavigate } from "@tanstack/react-router";
-import {
-	ChevronRight,
-	FileText,
-	KeyRound,
-	Layers,
-	RefreshCw,
-	Sparkles,
-	TrendingUp,
-} from "lucide-react";
+import { TooltipProvider } from "@dinus-aspiration/ui/components/tooltip";
+import { useNavigate } from "@tanstack/react-router";
+import { Sparkles, TrendingUp } from "lucide-react";
 import type { TopicSearch } from "../search-params";
-import type {
-	TopicList,
-	TopicListItem,
-	TopicPeriodType,
-	TopicSummaryItem,
-} from "../types";
+import type { TopicList, TopicPeriodType } from "../types";
+import { formatTrend } from "./topic-format";
+import { TopicRow } from "./topic-row";
+import { TopicSidebar } from "./topic-sidebar";
 
 const PERIOD_LABEL: Record<TopicPeriodType, string> = {
 	week: "Mingguan",
 	month: "Bulanan",
 };
-
-const PIPELINE_STEPS = [
-	{
-		title: "Praproses Teks",
-		description:
-			"Pembersihan, normalisasi, dan penghapusan kata tidak relevan.",
-	},
-	{
-		title: "Ekstraksi Fitur",
-		description: "Pembobotan kata kunci (TF-IDF) pada teks aspirasi.",
-	},
-	{
-		title: "Pengelompokan",
-		description: "Aspirasi serupa dikelompokkan menjadi satu topik.",
-	},
-	{
-		title: "Agregasi Mingguan",
-		description: "Frekuensi topik dihitung per minggu dan bulan.",
-	},
-];
-
-const dateFormatter = new Intl.DateTimeFormat("id-ID", {
-	day: "2-digit",
-	month: "short",
-	year: "numeric",
-	timeZone: "Asia/Jakarta",
-});
-
-const dateTimeFormatter = new Intl.DateTimeFormat("id-ID", {
-	day: "2-digit",
-	month: "short",
-	year: "numeric",
-	hour: "2-digit",
-	minute: "2-digit",
-	timeZone: "Asia/Jakarta",
-});
-
-function formatPeriod(start: string, end: string, type: TopicPeriodType) {
-	if (type === "month") {
-		return new Intl.DateTimeFormat("id-ID", {
-			month: "long",
-			year: "numeric",
-			timeZone: "Asia/Jakarta",
-		}).format(new Date(start));
-	}
-	const last = new Date(new Date(end).getTime() - 1);
-	return `${dateFormatter.format(new Date(start))} – ${dateFormatter.format(last)}`;
-}
-
-function formatTrend(value: number | null) {
-	if (value === null) return null;
-	return `${value > 0 ? "+" : ""}${value}%`;
-}
-
-function TrendText({ value, label }: { value: number | null; label: string }) {
-	if (value === null) return null;
-	const up = value >= 0;
-	return (
-		<span
-			className={`inline-flex items-center gap-1 text-xs font-medium tabular-nums ${
-				up ? "text-success-strong" : "text-destructive-strong"
-			}`}
-		>
-			<TrendingUp className={`size-3 ${up ? "" : "rotate-180"}`} />
-			{formatTrend(value)}
-			<span className="sr-only">{label}</span>
-		</span>
-	);
-}
-
-function TopicRow({
-	item,
-	maxCount,
-	search,
-}: {
-	item: TopicListItem;
-	maxCount: number;
-	search: TopicSearch;
-}) {
-	const percent = maxCount > 0 ? (item.aspirationCount / maxCount) * 100 : 0;
-	const top = item.rank <= 3;
-
-	return (
-		<Tooltip>
-			<TooltipTrigger asChild>
-				<Link
-					to="/topics/$topicId"
-					params={{ topicId: item.id }}
-					search={{ period: search.period, date: search.date }}
-					className="group flex items-center gap-4 border-b border-border px-5 py-4 last:border-b-0 hover:bg-muted/50"
-				>
-					<div
-						className={`flex size-10 shrink-0 items-center justify-center rounded-lg font-heading text-sm font-semibold tabular-nums ${
-							top
-								? "bg-success-soft text-success-strong"
-								: "bg-muted text-subtle-foreground"
-						}`}
-					>
-						{String(item.rank).padStart(2, "0")}
-					</div>
-					<div className="flex min-w-0 flex-1 flex-col gap-2">
-						<div className="flex flex-col gap-1.5">
-							<h2 className="truncate font-heading text-base font-semibold">
-								{item.label}
-							</h2>
-							{item.keywords && item.keywords.length > 0 && (
-								<div className="flex flex-wrap gap-1.5">
-									{item.keywords.map((keyword) => (
-										<Badge
-											key={keyword}
-											variant="secondary"
-											className="bg-muted text-xs text-subtle-foreground"
-										>
-											{keyword}
-										</Badge>
-									))}
-								</div>
-							)}
-						</div>
-						<div className="h-1 w-full overflow-hidden rounded-full bg-muted">
-							<div
-								className="h-full rounded-full bg-success"
-								style={{ width: `${percent}%` }}
-							/>
-						</div>
-					</div>
-					<div className="flex w-32 shrink-0 flex-col items-end gap-0.5">
-						<span className="font-heading text-2xl font-bold tabular-nums">
-							{item.aspirationCount}
-						</span>
-						<span className="text-xs text-subtle-foreground">
-							aspirasi terkait
-						</span>
-						<TrendText value={item.trend} label="dibanding periode lalu" />
-					</div>
-					<ChevronRight className="size-4 shrink-0 text-subtle-foreground transition-transform group-hover:translate-x-0.5" />
-				</Link>
-			</TooltipTrigger>
-			<TooltipContent>Buka detail topik</TooltipContent>
-		</Tooltip>
-	);
-}
-
-function SummaryRow({
-	icon: Icon,
-	label,
-	value,
-}: {
-	icon: typeof FileText;
-	label: string;
-	value: string;
-}) {
-	return (
-		<div className="flex items-center gap-3 py-2">
-			<div className="flex size-8 shrink-0 items-center justify-center rounded-md bg-muted text-subtle-foreground">
-				<Icon className="size-4" />
-			</div>
-			<span className="flex-1 text-sm text-subtle-foreground">{label}</span>
-			<span className="text-sm font-semibold tabular-nums">{value}</span>
-		</div>
-	);
-}
-
-function PreviousItem({ item }: { item: TopicSummaryItem }) {
-	return (
-		<div className="flex items-center gap-3 py-1.5 text-sm">
-			<span className="w-5 font-medium text-subtle-foreground tabular-nums">
-				{String(item.rank).padStart(2, "0")}
-			</span>
-			<span className="flex-1 truncate">{item.label}</span>
-			<span className="font-semibold tabular-nums">{item.aspirationCount}</span>
-		</div>
-	);
-}
 
 export function TopicListPage({
 	list,
@@ -221,7 +31,6 @@ export function TopicListPage({
 		0,
 		...list.items.map((item) => item.aspirationCount),
 	);
-	const { summary } = list;
 
 	return (
 		<TooltipProvider>
@@ -319,88 +128,7 @@ export function TopicListPage({
 						)}
 					</Card>
 
-					<div className="flex flex-col gap-6">
-						<Card className="gap-3 border border-border p-5 shadow-card ring-0">
-							<h2 className="font-heading text-base font-semibold">
-								Ringkasan Analisis
-							</h2>
-							<div className="flex flex-col divide-y divide-border">
-								<SummaryRow
-									icon={FileText}
-									label="Aspirasi dianalisis"
-									value={`${summary.analyzedCount} aspirasi`}
-								/>
-								<SummaryRow
-									icon={Layers}
-									label="Jumlah topik terbentuk"
-									value={`${summary.topicCount} topik`}
-								/>
-								<SummaryRow
-									icon={KeyRound}
-									label="Kata kunci dominan"
-									value={`${summary.dominantKeywordCount} kata`}
-								/>
-								<SummaryRow
-									icon={RefreshCw}
-									label="Pembaruan terakhir"
-									value={
-										summary.updatedAt
-											? dateTimeFormatter.format(new Date(summary.updatedAt))
-											: "-"
-									}
-								/>
-							</div>
-						</Card>
-
-						<Card className="gap-3 border border-border p-5 shadow-card ring-0">
-							<h2 className="font-heading text-base font-semibold">
-								Bagaimana Topik Dibentuk
-							</h2>
-							<ol className="flex flex-col gap-3">
-								{PIPELINE_STEPS.map((step, index) => (
-									<li key={step.title} className="flex gap-3">
-										<span className="flex size-6 shrink-0 items-center justify-center rounded-full bg-success-soft text-xs font-semibold text-success-strong">
-											{index + 1}
-										</span>
-										<div>
-											<p className="text-sm font-semibold">{step.title}</p>
-											<p className="text-xs text-subtle-foreground">
-												{step.description}
-											</p>
-										</div>
-									</li>
-								))}
-							</ol>
-						</Card>
-
-						<Card className="gap-3 border border-border p-5 shadow-card ring-0">
-							<div className="flex items-center justify-between">
-								<h2 className="font-heading text-base font-semibold">
-									{list.previous.period.type === "week"
-										? "Minggu Sebelumnya"
-										: "Bulan Sebelumnya"}
-								</h2>
-								<span className="text-xs text-subtle-foreground">
-									{formatPeriod(
-										list.previous.period.start,
-										list.previous.period.end,
-										list.previous.period.type,
-									)}
-								</span>
-							</div>
-							{list.previous.items.length === 0 ? (
-								<p className="text-sm text-subtle-foreground">
-									Belum ada data.
-								</p>
-							) : (
-								<div className="flex flex-col divide-y divide-border">
-									{list.previous.items.map((item) => (
-										<PreviousItem key={item.id} item={item} />
-									))}
-								</div>
-							)}
-						</Card>
-					</div>
+					<TopicSidebar list={list} />
 				</div>
 			</div>
 		</TooltipProvider>
