@@ -164,7 +164,6 @@ function AspirationCard({ item }: { item: PublishedAspirationCard }) {
 			<div className="flex min-w-0 flex-1 flex-col gap-2">
 				<div className="flex flex-wrap gap-2">
 					<AspirationBadge tone="brand">{item.category.name}</AspirationBadge>
-					<AspirationBadge tone="success">Dipublikasikan</AspirationBadge>
 					{item.handlingStatus && (
 						<AspirationBadge
 							tone={HANDLING_TONE[item.handlingStatus] ?? "muted"}

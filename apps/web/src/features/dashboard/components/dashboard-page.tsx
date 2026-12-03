@@ -1,6 +1,6 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Link } from "@tanstack/react-router";
-import { CircleCheck, CircleHelp, Inbox, Megaphone, Plus } from "lucide-react";
+import { Check, CircleCheck, CircleHelp, Inbox, Plus } from "lucide-react";
 import { buildStatusBuckets } from "../status";
 import type { DashboardAspiration, DashboardTopic } from "../types";
 import { MyAspirationsCard } from "./my-aspirations-card";
@@ -22,7 +22,7 @@ export function DashboardPage({
 	const buckets = buildStatusBuckets(mine);
 	const count = (key: string) =>
 		buckets.find((bucket) => bucket.key === key)?.count ?? 0;
-	const published = count("published");
+	const accepted = count("accepted");
 	const inProgress = count("in_progress");
 	const completed = count("completed");
 
@@ -57,10 +57,10 @@ export function DashboardPage({
 					tone="brand"
 				/>
 				<StatCard
-					icon={Megaphone}
-					label="Dipublikasikan"
-					value={published}
-					hint="Lolos moderasi"
+					icon={Check}
+					label="Diterima"
+					value={accepted}
+					hint="Diterima pihak kampus"
 					tone="success"
 				/>
 				<StatCard

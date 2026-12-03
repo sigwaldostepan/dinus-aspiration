@@ -40,7 +40,6 @@ export function AspirationDetail({ aspiration }: { aspiration: Detail }) {
 						<AspirationBadge tone="brand">
 							{aspiration.category.name}
 						</AspirationBadge>
-						<AspirationBadge tone="success">Dipublikasikan</AspirationBadge>
 						{aspiration.handlingStatus && (
 							<AspirationBadge tone="warning">
 								{HANDLING_LABEL[aspiration.handlingStatus] ??

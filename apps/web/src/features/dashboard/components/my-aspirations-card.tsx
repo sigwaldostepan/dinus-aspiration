@@ -66,7 +66,9 @@ function AspirationRow({ item }: { item: DashboardAspiration }) {
 			<div className="min-w-0 flex-1">
 				<div className="flex flex-wrap items-center gap-1.5">
 					<StatusPill tone="brand">{item.category.name}</StatusPill>
-					<StatusPill tone={moderation.tone}>{moderation.label}</StatusPill>
+					{moderation && (
+						<StatusPill tone={moderation.tone}>{moderation.label}</StatusPill>
+					)}
 					{!isRejected && (
 						<StatusPill tone={HANDLING_TONE[item.handlingStatus] ?? "muted"}>
 							{HANDLING_LABEL[item.handlingStatus] ?? item.handlingStatus}

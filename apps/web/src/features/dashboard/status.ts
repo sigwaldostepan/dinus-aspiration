@@ -32,10 +32,10 @@ export type Moderation = {
 
 export function getModeration(
 	item: Pick<DashboardAspiration, "handlingStatus" | "publishedAt">,
-): Moderation {
+): Moderation | null {
 	if (item.handlingStatus === "rejected")
 		return { label: "Ditolak", tone: "destructive" };
-	if (item.publishedAt) return { label: "Dipublikasikan", tone: "success" };
+	if (item.publishedAt) return null;
 	return { label: "Menunggu Moderasi", tone: "warning" };
 }
 
@@ -55,16 +55,18 @@ export function buildStatusBuckets(
 
 	return [
 		{
-			key: "published",
-			label: "Dipublikasikan",
-			count: count(
-				(item) =>
-					item.publishedAt !== null &&
-					(item.handlingStatus === "accepted" ||
-						item.handlingStatus === "under_review"),
-			),
-			color: "var(--success)",
-			dotClass: "bg-success",
+			key: "accepted",
+			label: "Diterima",
+			count: count((item) => item.handlingStatus === "accepted"),
+			color: "var(--info)",
+			dotClass: "bg-info",
+		},
+		{
+			key: "under_review",
+			label: "Dalam Peninjauan",
+			count: count((item) => item.handlingStatus === "under_review"),
+			color: "var(--brand)",
+			dotClass: "bg-brand",
 		},
 		{
 			key: "in_progress",
@@ -79,16 +81,6 @@ export function buildStatusBuckets(
 			count: count((item) => item.handlingStatus === "completed"),
 			color: "var(--action)",
 			dotClass: "bg-action",
-		},
-		{
-			key: "waiting",
-			label: "Menunggu Moderasi",
-			count: count(
-				(item) =>
-					item.publishedAt === null && item.handlingStatus !== "rejected",
-			),
-			color: "var(--muted-foreground)",
-			dotClass: "bg-muted-foreground",
 		},
 		{
 			key: "rejected",
