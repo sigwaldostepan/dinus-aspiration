@@ -10,6 +10,19 @@ export const AdminAnalyticsModel = {
 		from: t.Optional(t.String({ format: "date-time" })),
 		to: t.Optional(t.String({ format: "date-time" })),
 	}),
+	activityQuery: t.Object({
+		limit: t.Optional(t.Numeric({ minimum: 1, maximum: 20 })),
+	}),
+	activity: t.Array(
+		t.Object({
+			id: t.String(),
+			aspirationId: t.String(),
+			title: t.String(),
+			handlingStatus: t.Nullable(t.String()),
+			actorName: t.Nullable(t.String()),
+			createdAt: t.String(),
+		}),
+	),
 	frequency: t.Array(
 		t.Object({
 			date: t.String(),

@@ -1,18 +1,46 @@
 import { Button } from "@dinus-aspiration/ui/components/button";
 import { Card } from "@dinus-aspiration/ui/components/card";
 import { Link } from "@tanstack/react-router";
-import type { DashboardData } from "../types";
+import type { DashboardData, DashboardStatus } from "../types";
 import { HandlingPill } from "./status-pill";
 
-export function MobileDashboard({ data }: { data: DashboardData }) {
+const monthFormatter = new Intl.DateTimeFormat("id-ID", {
+	month: "long",
+	year: "numeric",
+	timeZone: "UTC",
+});
+
+function monthLabel(month: string) {
+	const [year, value] = month.split("-").map(Number);
+	return monthFormatter.format(new Date(Date.UTC(year, value - 1, 1)));
+}
+
+function countStatus(
+	statuses: DashboardStatus[],
+	label: DashboardStatus["label"],
+) {
+	return statuses.find((item) => item.label === label)?.count ?? 0;
+}
+
+export function MobileDashboard({
+	data,
+	month,
+}: {
+	data: DashboardData;
+	month: string;
+}) {
 	const { overview, statuses, recent } = data;
-	const rejected =
-		statuses.find((item) => item.label === "rejected")?.count ?? 0;
 
 	const stats = [
-		{ label: "Total Aspirasi Masuk", value: overview.totalAspirations },
+		{ label: "Total Masuk", value: overview.totalAspirations },
+		{
+			label: "Menunggu Peninjauan",
+			value: countStatus(statuses, "under_review"),
+		},
 		{ label: "Dipublikasikan", value: overview.publishedAspirations },
-		{ label: "Ditolak", value: rejected },
+		{ label: "Sedang Diproses", value: countStatus(statuses, "in_progress") },
+		{ label: "Selesai", value: countStatus(statuses, "completed") },
+		{ label: "Ditolak", value: countStatus(statuses, "rejected") },
 	];
 
 	return (
@@ -22,7 +50,7 @@ export function MobileDashboard({ data }: { data: DashboardData }) {
 					Selamat Datang di Dashboard Dinus Aspiration
 				</h1>
 				<p className="text-[9px] text-subtle-foreground">
-					Ringkasan aspirasi hari ini
+					Ringkasan aspirasi {monthLabel(month)}
 				</p>
 			</div>
 

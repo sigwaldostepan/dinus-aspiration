@@ -44,4 +44,12 @@ export const adminAnalytics = new Elysia({ prefix: "/admin/analytics" })
 			401: AdminAnalyticsModel.message,
 			403: AdminAnalyticsModel.message,
 		},
+	})
+	.get("/activity", ({ query }) => AdminAnalyticsService.activity(query), {
+		query: AdminAnalyticsModel.activityQuery,
+		response: {
+			200: AdminAnalyticsModel.activity,
+			401: AdminAnalyticsModel.message,
+			403: AdminAnalyticsModel.message,
+		},
 	});

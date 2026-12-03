@@ -4,7 +4,9 @@ import {
 	aiTopics,
 	aspirationCategories,
 	aspirations,
+	aspirationStatusHistory,
 	aspirationTopics,
+	users,
 } from "../../infra/database/schema";
 
 export type DateRange = { from?: Date; to?: Date };
@@ -85,6 +87,29 @@ export abstract class AdminAnalyticsRepository {
 			)
 			.groupBy(aiTopics.id, aiTopics.label, aiTopics.description)
 			.orderBy(desc(count(aspirations.id)), asc(aiTopics.label))
+			.limit(limit);
+	}
+
+	static findActivity(limit: number) {
+		return db
+			.select({
+				id: aspirationStatusHistory.id,
+				aspirationId: aspirationStatusHistory.aspirationId,
+				title: aspirations.title,
+				handlingStatus: aspirationStatusHistory.handlingStatus,
+				actorName: users.name,
+				createdAt: aspirationStatusHistory.createdAt,
+			})
+			.from(aspirationStatusHistory)
+			.innerJoin(
+				aspirations,
+				eq(aspirations.id, aspirationStatusHistory.aspirationId),
+			)
+			.leftJoin(users, eq(users.id, aspirationStatusHistory.actorId))
+			.orderBy(
+				desc(aspirationStatusHistory.createdAt),
+				desc(aspirationStatusHistory.id),
+			)
 			.limit(limit);
 	}
 

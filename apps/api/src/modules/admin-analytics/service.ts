@@ -4,6 +4,7 @@ import {
 } from "./repository";
 
 const TOPIC_RESULT_LIMIT = 10;
+const ACTIVITY_LIMIT = 5;
 const STATUSES = [
 	"accepted",
 	"under_review",
@@ -47,6 +48,16 @@ export abstract class AdminAnalyticsService {
 		return rows.map((row) => ({
 			...row,
 			aspirationCount: Number(row.aspirationCount),
+		}));
+	}
+
+	static async activity(query: { limit?: number }) {
+		const rows = await AdminAnalyticsRepository.findActivity(
+			query.limit ?? ACTIVITY_LIMIT,
+		);
+		return rows.map((row) => ({
+			...row,
+			createdAt: row.createdAt.toISOString(),
 		}));
 	}
 

@@ -5,6 +5,7 @@ import { db } from "../../infra/database/database";
 import {
 	aspirationCategories,
 	aspirations,
+	aspirationStatusHistory,
 	sessions,
 	users,
 } from "../../infra/database/schema";
@@ -21,6 +22,7 @@ let nonAdminCookie: string;
 let adminUserId: string;
 let regularUserId: string;
 let categoryId: string;
+let aspirationId: string;
 
 async function request(path: string, cookie?: string) {
 	return app.handle(
@@ -75,13 +77,23 @@ beforeAll(async () => {
 		.returning({ id: aspirationCategories.id });
 	categoryId = category.id;
 
-	await db.insert(aspirations).values({
-		userId: regularUserId,
-		categoryId,
-		title: `Analytics ${RUN_ID}`,
-		description: "Deskripsi",
-		handlingStatus: "accepted",
-		publishedAt: new Date(),
+	const [aspiration] = await db
+		.insert(aspirations)
+		.values({
+			userId: regularUserId,
+			categoryId,
+			title: `Analytics ${RUN_ID}`,
+			description: "Deskripsi",
+			handlingStatus: "in_progress",
+			publishedAt: new Date(),
+		})
+		.returning({ id: aspirations.id });
+	aspirationId = aspiration.id;
+
+	await db.insert(aspirationStatusHistory).values({
+		aspirationId,
+		handlingStatus: "in_progress",
+		actorId: adminUserId,
 	});
 });
 
@@ -96,7 +108,13 @@ afterAll(async () => {
 
 describe("admin analytics access", () => {
 	test("tanpa sesi ditolak dengan 401", async () => {
-		for (const path of ["overview", "categories", "statuses", "topics"]) {
+		for (const path of [
+			"overview",
+			"categories",
+			"statuses",
+			"topics",
+			"activity",
+		]) {
 			const res = await request(`/admin/analytics/${path}`);
 			expect(res.status).toBe(401);
 		}
@@ -161,5 +179,18 @@ describe("admin analytics data", () => {
 			expect(item.date).toMatch(/^\d{4}-\d{2}-\d{2}$/);
 			expect(typeof item.submitted).toBe("number");
 		}
+	});
+
+	test("aktivitas memuat perubahan status terbaru", async () => {
+		const res = await request("/admin/analytics/activity?limit=5", adminCookie);
+		expect(res.status).toBe(200);
+		const body = (await res.json()) as {
+			aspirationId: string;
+			handlingStatus: string;
+			createdAt: string;
+		}[];
+		expect(body[0]?.aspirationId).toBe(aspirationId);
+		expect(body[0]?.handlingStatus).toBe("in_progress");
+		expect(Number.isNaN(Date.parse(body[0].createdAt))).toBe(false);
 	});
 });

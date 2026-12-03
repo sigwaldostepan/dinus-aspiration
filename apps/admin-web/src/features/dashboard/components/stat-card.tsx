@@ -1,16 +1,19 @@
 import {
 	Ban,
 	CircleCheck,
-	CircleHelp,
+	Clock,
+	Eye,
 	Inbox,
 	type LucideIcon,
+	Sun,
 } from "lucide-react";
 
 const toneStyles = {
 	info: { box: "bg-brand-soft text-brand", icon: Inbox },
-	warning: { box: "bg-warning-soft text-warning-strong", icon: CircleHelp },
-	success: { box: "bg-success-soft text-success-strong", icon: CircleCheck },
-	action: { box: "bg-action-soft text-action-strong", icon: CircleCheck },
+	review: { box: "bg-warning-soft text-warning-strong", icon: Clock },
+	published: { box: "bg-success-soft text-success-strong", icon: Eye },
+	progress: { box: "bg-warning-soft text-warning-strong", icon: Sun },
+	done: { box: "bg-action-soft text-action-strong", icon: CircleCheck },
 	danger: { box: "bg-destructive-soft text-destructive-strong", icon: Ban },
 } satisfies Record<string, { box: string; icon: LucideIcon }>;
 

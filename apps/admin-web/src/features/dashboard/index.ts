@@ -1,4 +1,5 @@
 export {
+	getDashboardActivity,
 	getDashboardOverview,
 	getDashboardStatuses,
 	getDashboardTopics,
