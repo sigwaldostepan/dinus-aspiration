@@ -41,4 +41,11 @@ Guidelines for working in `apps/api` (Elysia). Follow the [Elysia best practices
 ## Commands
 
 - From the root: `bun run --filter api dev`, `bun run --filter api typecheck`.
-- Tests are not set up yet.
+- Three layers:
+  - Unit (`src/modules/<feature>/*.test.ts`): one service or helper, next to its code.
+  - Integration (`test/integration/<module>.integration.test.ts`): one module mounted alone, real database.
+  - E2E (`test/e2e/*.e2e.test.ts`): the full app served over HTTP on a free port, journeys that cross modules.
+- Commands: `bun run --filter api test` (all), `test:unit`, `test:integration`, `test:e2e`.
+- Tests run against `TEST_DATABASE_URL`, never `DATABASE_URL`. `test/setup.ts` (preloaded by `bunfig.toml`) points the app at it and runs migrations before any test.
+- Shared helpers: `test/support/db.ts` (fixtures, cleanup by per-run ID), `test/support/http.ts` (fetch helper with origin and a per-run client IP), `test/support/server.ts` (starts the app once on port 0).
+- Register is rate-limited per IP (5 per hour). Tests that register users must send a per-run `x-forwarded-for`, or insert users directly.
