@@ -8,6 +8,9 @@ import {
 } from "#/features/dashboard";
 
 export const Route = createFileRoute("/_authenticated/")({
+	head: () => ({
+		meta: [{ title: "Dashboard | Admin Dinus Aspiration" }],
+	}),
 	validateSearch: (search: Record<string, unknown>): { month?: string } => ({
 		month: parseMonth(search.month),
 	}),

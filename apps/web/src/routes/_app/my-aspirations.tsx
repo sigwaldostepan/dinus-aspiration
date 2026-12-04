@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { MyAspirationsList, myAspirationsQuery } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/my-aspirations")({
+	head: () => ({
+		meta: [{ title: "Aspirasi Saya | Dinus Aspiration" }],
+	}),
 	loader: ({ context }) =>
 		context.queryClient.ensureQueryData(myAspirationsQuery()),
 	component: MyAspirationsPage,

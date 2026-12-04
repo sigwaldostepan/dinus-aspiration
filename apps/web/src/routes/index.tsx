@@ -7,6 +7,9 @@ import { HomePage } from "#/features/home";
 import { topicListQuery } from "#/features/topics";
 
 export const Route = createFileRoute("/")({
+	head: () => ({
+		meta: [{ title: "Beranda | Dinus Aspiration" }],
+	}),
 	loader: async ({ context }) => {
 		const user = await context.queryClient.ensureQueryData(meQueryOptions);
 		if (!user) return { user: null, dashboard: null };

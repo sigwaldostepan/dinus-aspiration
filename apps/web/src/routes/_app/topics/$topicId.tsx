@@ -6,6 +6,9 @@ import {
 } from "#/features/topics";
 
 export const Route = createFileRoute("/_app/topics/$topicId")({
+	head: () => ({
+		meta: [{ title: "Detail Topik | Dinus Aspiration" }],
+	}),
 	validateSearch: validateTopicSearch,
 	loaderDeps: ({ search }) => search,
 	loader: async ({ context, params, deps }) => {
