@@ -3,6 +3,9 @@ import { ArrowLeft } from "lucide-react";
 import { AspirationDetail, aspirationDetailQuery } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/aspirations/$aspirationId")({
+	head: () => ({
+		meta: [{ title: "Detail Aspirasi | Dinus Aspiration" }],
+	}),
 	loader: async ({ context, params }) => {
 		const aspiration = await context.queryClient.ensureQueryData(
 			aspirationDetailQuery(params.aspirationId),

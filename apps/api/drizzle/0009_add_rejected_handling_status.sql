@@ -1,1 +1,1 @@
-ALTER TYPE "public"."aspiration_handling_status" ADD VALUE 'rejected';
+ALTER TYPE "public"."aspiration_handling_status" ADD VALUE IF NOT EXISTS 'rejected';

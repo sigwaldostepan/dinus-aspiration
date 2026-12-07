@@ -2,6 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { categoriesQuery, SubmitAspirationForm } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/aspirations/new")({
+	head: () => ({
+		meta: [{ title: "Sampaikan Aspirasi | Dinus Aspiration" }],
+	}),
 	loader: async ({ context }) => {
 		const categories = await context.queryClient.ensureQueryData(
 			categoriesQuery(),

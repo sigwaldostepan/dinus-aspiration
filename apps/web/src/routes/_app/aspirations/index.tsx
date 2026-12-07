@@ -7,6 +7,9 @@ import {
 } from "#/features/aspiration";
 
 export const Route = createFileRoute("/_app/aspirations/")({
+	head: () => ({
+		meta: [{ title: "Jelajahi Aspirasi | Dinus Aspiration" }],
+	}),
 	validateSearch,
 	loaderDeps: ({ search }) => search,
 	loader: async ({ context, deps }) => {
