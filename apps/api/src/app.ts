@@ -1,6 +1,7 @@
 import { Elysia } from "elysia";
 import { cors } from "@elysiajs/cors";
 import { env } from "./infra/config/env";
+import { httpLogger } from "./infra/logger/middleware";
 import { adminAnalytics } from "./modules/admin-analytics";
 import { adminAspiration } from "./modules/admin-aspiration";
 import { adminCategory } from "./modules/admin-category";
@@ -12,6 +13,7 @@ import { aspirationEngagement } from "./modules/aspiration-engagement";
 import { health } from "./modules/health";
 
 export const app = new Elysia()
+	.use(httpLogger)
 	.use(cors({ origin: env.CORS_ORIGIN }))
 	.get("/", () => "Hello Elysia")
 	.use(health)
