@@ -8,3 +8,18 @@ const client = postgres(env.DATABASE_URL, { prepare: false });
 
 export const db = drizzle({ client, schema });
 export const dbClient = client;
+
+export async function tryWithAdvisoryLock<T>(
+	lockKey: number,
+	fn: () => Promise<T>,
+): Promise<{ acquired: true; result: T } | { acquired: false }> {
+	// Transaction-level lock: released automatically when the transaction ends,
+	// and safe behind the Supabase transaction pooler.
+	return dbClient.begin(async (tx) => {
+		const [lock] = await tx<{ locked: boolean }[]>`
+			select pg_try_advisory_xact_lock(${lockKey}) as locked
+		`;
+		if (!lock?.locked) return { acquired: false };
+		return { acquired: true, result: await fn() };
+	});
+}

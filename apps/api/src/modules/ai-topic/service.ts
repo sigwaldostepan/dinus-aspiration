@@ -1,5 +1,6 @@
 import { status } from "elysia";
 import { env } from "../../infra/config/env";
+import { tryWithAdvisoryLock } from "../../infra/database/database";
 import {
 	generateJson,
 	isRetryableError,
@@ -31,6 +32,7 @@ const MAX_KEYWORDS = 5;
 const BATCH_BUDGET_MS = 3 * 60_000;
 const RETRY_COOLDOWN_MS = 30_000;
 const MAX_CONSECUTIVE_RETRYABLE = 3;
+export const AI_TOPIC_LOCK_KEY = 827_341;
 
 function normalizeLabel(raw: string) {
 	return raw.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH);
@@ -115,6 +117,8 @@ function percentChange(current: number, previous: number) {
 }
 
 export abstract class AiTopicService {
+	private static isRunning = false;
+
 	static async listTopTopics(period: TopicPeriod, date = todayInWib()) {
 		const range = resolvePeriod(period, date);
 		const prevDate = previousDate(period, date);
@@ -305,5 +309,37 @@ export abstract class AiTopicService {
 		}
 
 		return { processed, failed, deferred: pending.length - processed - failed };
+	}
+
+	static async runLockedBatch() {
+		if (AiTopicService.isRunning) {
+			logger.info("AI topic worker dilewati, run sebelumnya masih berjalan");
+			return { status: "skipped" as const };
+		}
+
+		AiTopicService.isRunning = true;
+		try {
+			const lock = await tryWithAdvisoryLock(AI_TOPIC_LOCK_KEY, () =>
+				AiTopicService.processBatch(),
+			);
+			if (!lock.acquired) {
+				logger.info("AI topic worker dilewati, run sebelumnya masih berjalan");
+				return { status: "skipped" as const };
+			}
+			logger.info(lock.result, "AI topic worker selesai");
+			return { status: "completed" as const, result: lock.result };
+		} finally {
+			AiTopicService.isRunning = false;
+		}
+	}
+
+	static triggerBatch(): { status: "accepted" | "skipped" } {
+		if (AiTopicService.isRunning) {
+			return { status: "skipped" };
+		}
+		void AiTopicService.runLockedBatch().catch((err) =>
+			logger.error({ err }, "AI topic worker gagal"),
+		);
+		return { status: "accepted" };
 	}
 }

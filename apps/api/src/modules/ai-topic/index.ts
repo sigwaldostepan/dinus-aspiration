@@ -1,7 +1,18 @@
-import { Elysia, t } from "elysia";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { Elysia, status, t } from "elysia";
+import { env } from "../../infra/config/env";
 import { requireSession } from "../auth";
 import { AiTopicModel } from "./model";
 import { AiTopicService } from "./service";
+
+function isValidBearerToken(header: string | undefined, secret: string) {
+	if (!header) return false;
+	const match = /^Bearer\s+(.+)$/i.exec(header);
+	if (!match) return false;
+	const expected = createHash("sha256").update(secret).digest();
+	const actual = createHash("sha256").update(match[1]).digest();
+	return timingSafeEqual(actual, expected);
+}
 
 export const aiTopic = new Elysia({ prefix: "/topics" })
 	.get(
@@ -46,3 +57,27 @@ export const adminTopic = new Elysia({ prefix: "/admin/topics" })
 			},
 		},
 	);
+
+export const internalTopic = new Elysia({ prefix: "/internal/topics" }).post(
+	"/run",
+	({ headers, set }) => {
+		if (!env.TOPIC_WORKER_SECRET) {
+			return status(503, {
+				message: "TOPIC_WORKER_SECRET belum dikonfigurasi.",
+			});
+		}
+		if (!isValidBearerToken(headers.authorization, env.TOPIC_WORKER_SECRET)) {
+			return status(401, { message: "Unauthorized." });
+		}
+		const result = AiTopicService.triggerBatch();
+		set.status = 202;
+		return result;
+	},
+	{
+		response: {
+			202: AiTopicModel.triggerResponse,
+			401: AiTopicModel.message,
+			503: AiTopicModel.message,
+		},
+	},
+);

@@ -8,8 +8,9 @@ import {
 	test,
 } from "bun:test";
 import { Elysia, status } from "elysia";
+import { env } from "../../infra/config/env";
 import { AuthService } from "../auth/service";
-import { adminTopic, aiTopic } from "./index";
+import { adminTopic, aiTopic, internalTopic } from "./index";
 import { AiTopicService } from "./service";
 
 const TOPIC_ID = "44444444-4444-4444-8444-444444444444";
@@ -21,7 +22,7 @@ const admin = {
 	role: "admin" as const,
 };
 
-const app = new Elysia().use(aiTopic).use(adminTopic);
+const app = new Elysia().use(aiTopic).use(adminTopic).use(internalTopic);
 
 const period = { type: "week" as const, start: "2026-01-05T00:00:00.000Z", end: "2026-01-11T23:59:59.999Z" };
 
@@ -168,5 +169,83 @@ describe("PATCH /admin/topics/:id", () => {
 		});
 		const res = await patch(`/admin/topics/${TOPIC_ID}`, { description: "x" });
 		expect(res.status).toBe(404);
+	});
+});
+
+describe("POST /internal/topics/run", () => {
+	const originalSecret = env.TOPIC_WORKER_SECRET;
+
+	function trigger(authorization?: string) {
+		return app.handle(
+			new Request("http://localhost/internal/topics/run", {
+				method: "POST",
+				headers: authorization ? { authorization } : undefined,
+			}),
+		);
+	}
+
+	afterEach(() => {
+		env.TOPIC_WORKER_SECRET = originalSecret;
+	});
+
+	test("returns 503 when TOPIC_WORKER_SECRET is not configured", async () => {
+		env.TOPIC_WORKER_SECRET = "";
+		const triggerSpy = spyOn(AiTopicService, "triggerBatch");
+
+		const res = await trigger("Bearer anything");
+
+		expect(res.status).toBe(503);
+		expect(await res.json()).toEqual({
+			message: "TOPIC_WORKER_SECRET belum dikonfigurasi.",
+		});
+		expect(triggerSpy).not.toHaveBeenCalled();
+	});
+
+	test("returns 401 when the Authorization header is missing", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const triggerSpy = spyOn(AiTopicService, "triggerBatch");
+
+		const res = await trigger();
+
+		expect(res.status).toBe(401);
+		expect(await res.json()).toEqual({ message: "Unauthorized." });
+		expect(triggerSpy).not.toHaveBeenCalled();
+	});
+
+	test("returns 401 when the Bearer token is invalid", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const triggerSpy = spyOn(AiTopicService, "triggerBatch");
+
+		const res = await trigger("Bearer wrong-secret");
+
+		expect(res.status).toBe(401);
+		expect(await res.json()).toEqual({ message: "Unauthorized." });
+		expect(triggerSpy).not.toHaveBeenCalled();
+	});
+
+	test("returns 202 accepted when authorized and triggerBatch accepts", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const triggerSpy = spyOn(AiTopicService, "triggerBatch").mockReturnValue({
+			status: "accepted",
+		});
+
+		const res = await trigger("Bearer super-secret");
+
+		expect(triggerSpy).toHaveBeenCalledTimes(1);
+		expect(res.status).toBe(202);
+		expect(await res.json()).toEqual({ status: "accepted" });
+	});
+
+	test("returns 202 skipped when triggerBatch returns skipped", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const triggerSpy = spyOn(AiTopicService, "triggerBatch").mockReturnValue({
+			status: "skipped",
+		});
+
+		const res = await trigger("Bearer super-secret");
+
+		expect(triggerSpy).toHaveBeenCalledTimes(1);
+		expect(res.status).toBe(202);
+		expect(await res.json()).toEqual({ status: "skipped" });
 	});
 });
