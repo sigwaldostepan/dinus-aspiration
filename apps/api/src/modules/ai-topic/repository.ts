@@ -21,6 +21,7 @@ import {
 	aspirations,
 	aspirationTopics,
 	aspirationVotes,
+	workerRuns,
 } from "../../infra/database/schema";
 
 const publishedAspiration = and(
@@ -231,5 +232,35 @@ export abstract class AiTopicRepository {
 				.values({ aspirationId, topicId: topic.id })
 				.onConflictDoNothing();
 		});
+	}
+
+	static async recordWorkerRun(run: typeof workerRuns.$inferInsert) {
+		const [row] = await db.insert(workerRuns).values(run).returning();
+		return row;
+	}
+
+	static async findLatestWorkerRun(workerName: string) {
+		const [row] = await db
+			.select()
+			.from(workerRuns)
+			.where(eq(workerRuns.workerName, workerName))
+			.orderBy(desc(workerRuns.finishedAt))
+			.limit(1);
+		return row ?? null;
+	}
+
+	static async findLatestExecutedWorkerRun(workerName: string) {
+		const [row] = await db
+			.select()
+			.from(workerRuns)
+			.where(
+				and(
+					eq(workerRuns.workerName, workerName),
+					ne(workerRuns.status, "skipped"),
+				),
+			)
+			.orderBy(desc(workerRuns.finishedAt))
+			.limit(1);
+		return row ?? null;
 	}
 }

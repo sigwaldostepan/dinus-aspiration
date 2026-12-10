@@ -33,6 +33,69 @@ const BATCH_BUDGET_MS = 3 * 60_000;
 const RETRY_COOLDOWN_MS = 30_000;
 const MAX_CONSECUTIVE_RETRYABLE = 3;
 export const AI_TOPIC_LOCK_KEY = 827_341;
+export const AI_TOPIC_WORKER_NAME = "ai-topic";
+
+export type WorkerTrigger = "cron" | "http";
+export type WorkerOutcome = "success" | "partial" | "failed" | "skipped";
+
+type BatchResult = {
+	processed: number;
+	failed: number;
+	deferred: number;
+};
+
+export function classifyBatchOutcome(result: BatchResult): {
+	outcome: Exclude<WorkerOutcome, "skipped">;
+	success: boolean;
+} {
+	if (result.failed === 0 && result.deferred === 0) {
+		return { outcome: "success", success: true };
+	}
+	if (result.processed > 0) {
+		return { outcome: "partial", success: true };
+	}
+	return { outcome: "failed", success: false };
+}
+
+function formatWorkerRun(
+	row: NonNullable<Awaited<ReturnType<typeof AiTopicRepository.findLatestWorkerRun>>>,
+) {
+	return {
+		id: row.id,
+		trigger: (row.trigger === "http" ? "http" : "cron") as WorkerTrigger,
+		status: row.status,
+		success: row.success,
+		processed: row.processed,
+		failed: row.failed,
+		deferred: row.deferred,
+		errorMessage: row.errorMessage,
+		startedAt: row.startedAt.toISOString(),
+		finishedAt: row.finishedAt.toISOString(),
+		durationMs: row.durationMs,
+	};
+}
+
+async function recordWorkerRunSafe(input: {
+	trigger: WorkerTrigger;
+	status: WorkerOutcome;
+	success: boolean;
+	processed: number;
+	failed: number;
+	deferred: number;
+	errorMessage: string | null;
+	startedAt: Date;
+	finishedAt: Date;
+	durationMs: number;
+}) {
+	try {
+		await AiTopicRepository.recordWorkerRun({
+			workerName: AI_TOPIC_WORKER_NAME,
+			...input,
+		});
+	} catch (err) {
+		logger.warn({ err, trigger: input.trigger }, "Gagal menyimpan status worker");
+	}
+}
 
 function normalizeLabel(raw: string) {
 	return raw.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH);
@@ -311,10 +374,35 @@ export abstract class AiTopicService {
 		return { processed, failed, deferred: pending.length - processed - failed };
 	}
 
-	static async runLockedBatch() {
+	static async runLockedBatch(trigger: WorkerTrigger = "cron") {
+		const startedAt = new Date();
+		const startMs = performance.now();
+		const elapsedMs = () => Math.max(0, Math.round(performance.now() - startMs));
+
 		if (AiTopicService.isRunning) {
-			logger.info("AI topic worker dilewati, run sebelumnya masih berjalan");
-			return { status: "skipped" as const };
+			const durationMs = elapsedMs();
+			logger.info(
+				{ trigger, outcome: "skipped", success: true, durationMs },
+				"AI topic worker dilewati, run sebelumnya masih berjalan",
+			);
+			await recordWorkerRunSafe({
+				trigger,
+				status: "skipped",
+				success: true,
+				processed: 0,
+				failed: 0,
+				deferred: 0,
+				errorMessage: null,
+				startedAt,
+				finishedAt: new Date(),
+				durationMs,
+			});
+			return {
+				status: "skipped" as const,
+				outcome: "skipped" as const,
+				success: true as const,
+				durationMs,
+			};
 		}
 
 		AiTopicService.isRunning = true;
@@ -322,12 +410,90 @@ export abstract class AiTopicService {
 			const lock = await tryWithAdvisoryLock(AI_TOPIC_LOCK_KEY, () =>
 				AiTopicService.processBatch(),
 			);
+			const durationMs = elapsedMs();
 			if (!lock.acquired) {
-				logger.info("AI topic worker dilewati, run sebelumnya masih berjalan");
-				return { status: "skipped" as const };
+				logger.info(
+					{ trigger, outcome: "skipped", success: true, durationMs },
+					"AI topic worker dilewati, run sebelumnya masih berjalan",
+				);
+				await recordWorkerRunSafe({
+					trigger,
+					status: "skipped",
+					success: true,
+					processed: 0,
+					failed: 0,
+					deferred: 0,
+					errorMessage: null,
+					startedAt,
+					finishedAt: new Date(),
+					durationMs,
+				});
+				return {
+					status: "skipped" as const,
+					outcome: "skipped" as const,
+					success: true as const,
+					durationMs,
+				};
 			}
-			logger.info(lock.result, "AI topic worker selesai");
-			return { status: "completed" as const, result: lock.result };
+
+			const { outcome, success } = classifyBatchOutcome(lock.result);
+			const report = {
+				trigger,
+				outcome,
+				success,
+				durationMs,
+				...lock.result,
+			};
+
+			if (outcome === "failed") {
+				logger.error(report, "AI topic worker gagal");
+			} else if (outcome === "partial") {
+				logger.warn(report, "AI topic worker selesai dengan sebagian kegagalan");
+			} else {
+				logger.info(report, "AI topic worker selesai");
+			}
+
+			await recordWorkerRunSafe({
+				trigger,
+				status: outcome,
+				success,
+				processed: lock.result.processed,
+				failed: lock.result.failed,
+				deferred: lock.result.deferred,
+				errorMessage: null,
+				startedAt,
+				finishedAt: new Date(),
+				durationMs,
+			});
+
+			return {
+				status: "completed" as const,
+				outcome,
+				success,
+				durationMs,
+				result: lock.result,
+			};
+		} catch (error) {
+			const durationMs = elapsedMs();
+			const errorMessage =
+				error instanceof Error ? error.message : String(error);
+			logger.error(
+				{ err: error, trigger, outcome: "failed", success: false, durationMs },
+				"AI topic worker gagal",
+			);
+			await recordWorkerRunSafe({
+				trigger,
+				status: "failed",
+				success: false,
+				processed: 0,
+				failed: 0,
+				deferred: 0,
+				errorMessage,
+				startedAt,
+				finishedAt: new Date(),
+				durationMs,
+			});
+			throw error;
 		} finally {
 			AiTopicService.isRunning = false;
 		}
@@ -337,9 +503,27 @@ export abstract class AiTopicService {
 		if (AiTopicService.isRunning) {
 			return { status: "skipped" };
 		}
-		void AiTopicService.runLockedBatch().catch((err) =>
+		void AiTopicService.runLockedBatch("http").catch((err) =>
 			logger.error({ err }, "AI topic worker gagal"),
 		);
 		return { status: "accepted" };
+	}
+
+	static async getWorkerStatus() {
+		const latest = await AiTopicRepository.findLatestWorkerRun(
+			AI_TOPIC_WORKER_NAME,
+		);
+		const latestExecuted =
+			latest && latest.status !== "skipped"
+				? latest
+				: await AiTopicRepository.findLatestExecutedWorkerRun(
+						AI_TOPIC_WORKER_NAME,
+					);
+
+		return {
+			running: AiTopicService.isRunning,
+			lastRun: latest ? formatWorkerRun(latest) : null,
+			lastExecutedRun: latestExecuted ? formatWorkerRun(latestExecuted) : null,
+		};
 	}
 }
