@@ -249,3 +249,84 @@ describe("POST /internal/topics/run", () => {
 		expect(await res.json()).toEqual({ status: "skipped" });
 	});
 });
+
+describe("GET /internal/topics/status", () => {
+	const originalSecret = env.TOPIC_WORKER_SECRET;
+
+	function getStatus(authorization?: string) {
+		return app.handle(
+			new Request("http://localhost/internal/topics/status", {
+				method: "GET",
+				headers: authorization ? { authorization } : undefined,
+			}),
+		);
+	}
+
+	afterEach(() => {
+		env.TOPIC_WORKER_SECRET = originalSecret;
+	});
+
+	test("returns 503 when TOPIC_WORKER_SECRET is not configured", async () => {
+		env.TOPIC_WORKER_SECRET = "";
+		const statusSpy = spyOn(AiTopicService, "getWorkerStatus");
+
+		const res = await getStatus("Bearer anything");
+
+		expect(res.status).toBe(503);
+		expect(statusSpy).not.toHaveBeenCalled();
+	});
+
+	test("returns 401 when the Bearer token is missing or invalid", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const statusSpy = spyOn(AiTopicService, "getWorkerStatus");
+
+		const missingRes = await getStatus();
+		expect(missingRes.status).toBe(401);
+
+		const invalidRes = await getStatus("Bearer wrong-secret");
+		expect(invalidRes.status).toBe(401);
+		expect(statusSpy).not.toHaveBeenCalled();
+	});
+
+	test("returns 200 with running and last run status when authorized", async () => {
+		env.TOPIC_WORKER_SECRET = "super-secret";
+		const payload = {
+			running: false,
+			lastRun: {
+				id: "run-1",
+				trigger: "cron" as const,
+				status: "success" as const,
+				success: true,
+				processed: 3,
+				failed: 0,
+				deferred: 0,
+				errorMessage: null,
+				startedAt: "2026-01-10T00:00:00.000Z",
+				finishedAt: "2026-01-10T00:00:05.000Z",
+				durationMs: 5000,
+			},
+			lastExecutedRun: {
+				id: "run-1",
+				trigger: "cron" as const,
+				status: "success" as const,
+				success: true,
+				processed: 3,
+				failed: 0,
+				deferred: 0,
+				errorMessage: null,
+				startedAt: "2026-01-10T00:00:00.000Z",
+				finishedAt: "2026-01-10T00:00:05.000Z",
+				durationMs: 5000,
+			},
+		};
+		const statusSpy = spyOn(AiTopicService, "getWorkerStatus").mockResolvedValue(
+			payload,
+		);
+
+		const res = await getStatus("Bearer super-secret");
+
+		expect(statusSpy).toHaveBeenCalledTimes(1);
+		expect(res.status).toBe(200);
+		expect(await res.json()).toEqual(payload);
+	});
+});

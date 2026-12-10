@@ -1,5 +1,24 @@
 import { t, type UnwrapSchema } from "elysia";
 
+const workerRunSchema = t.Object({
+	id: t.String(),
+	trigger: t.Union([t.Literal("cron"), t.Literal("http")]),
+	status: t.Union([
+		t.Literal("success"),
+		t.Literal("partial"),
+		t.Literal("failed"),
+		t.Literal("skipped"),
+	]),
+	success: t.Boolean(),
+	processed: t.Number(),
+	failed: t.Number(),
+	deferred: t.Number(),
+	errorMessage: t.Nullable(t.String()),
+	startedAt: t.String(),
+	finishedAt: t.String(),
+	durationMs: t.Number(),
+});
+
 export const TOPIC_PERIODS = ["week", "month"] as const;
 
 export const AiTopicModel = {
@@ -93,6 +112,12 @@ export const AiTopicModel = {
 	message: t.Object({ message: t.String() }),
 	triggerResponse: t.Object({
 		status: t.Union([t.Literal("accepted"), t.Literal("skipped")]),
+	}),
+	workerRun: workerRunSchema,
+	workerStatusResponse: t.Object({
+		running: t.Boolean(),
+		lastRun: t.Nullable(workerRunSchema),
+		lastExecutedRun: t.Nullable(workerRunSchema),
 	}),
 } as const;
 

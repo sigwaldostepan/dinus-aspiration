@@ -23,6 +23,7 @@ Salin `.env.example` menjadi `.env` lalu isi nilainya. Endpoint yang tersedia:
 
 - `GET /`: pengecekan sederhana.
 - `GET /health`: cek koneksi database dan S3. Mengembalikan `200` jika keduanya `ok`, atau `503` jika ada yang gagal.
+- `GET /internal/topics/status`: cek status worker AI topic (butuh `Authorization: Bearer <TOPIC_WORKER_SECRET>`), mengembalikan apakah worker sedang berjalan serta ringkasan run terakhir (`success`, `partial`, `failed`, `skipped`).
 
 ## Deploy ke Render
 

@@ -58,9 +58,8 @@ export const adminTopic = new Elysia({ prefix: "/admin/topics" })
 		},
 	);
 
-export const internalTopic = new Elysia({ prefix: "/internal/topics" }).post(
-	"/run",
-	({ headers, set }) => {
+export const internalTopic = new Elysia({ prefix: "/internal/topics" })
+	.onBeforeHandle(({ headers }) => {
 		if (!env.TOPIC_WORKER_SECRET) {
 			return status(503, {
 				message: "TOPIC_WORKER_SECRET belum dikonfigurasi.",
@@ -69,15 +68,30 @@ export const internalTopic = new Elysia({ prefix: "/internal/topics" }).post(
 		if (!isValidBearerToken(headers.authorization, env.TOPIC_WORKER_SECRET)) {
 			return status(401, { message: "Unauthorized." });
 		}
-		const result = AiTopicService.triggerBatch();
-		set.status = 202;
-		return result;
-	},
-	{
-		response: {
-			202: AiTopicModel.triggerResponse,
-			401: AiTopicModel.message,
-			503: AiTopicModel.message,
+	})
+	.post(
+		"/run",
+		({ set }) => {
+			const result = AiTopicService.triggerBatch();
+			set.status = 202;
+			return result;
 		},
-	},
-);
+		{
+			response: {
+				202: AiTopicModel.triggerResponse,
+				401: AiTopicModel.message,
+				503: AiTopicModel.message,
+			},
+		},
+	)
+	.get(
+		"/status",
+		() => AiTopicService.getWorkerStatus(),
+		{
+			response: {
+				200: AiTopicModel.workerStatusResponse,
+				401: AiTopicModel.message,
+				503: AiTopicModel.message,
+			},
+		},
+	);

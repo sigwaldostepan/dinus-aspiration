@@ -20,6 +20,12 @@ export const aspirationHandlingStatus = pgEnum("aspiration_handling_status", [
 	"completed",
 	"rejected",
 ]);
+export const workerRunStatus = pgEnum("worker_run_status", [
+	"success",
+	"partial",
+	"failed",
+	"skipped",
+]);
 
 export const users = pgTable("users", {
 	id: uuid("id").primaryKey().defaultRandom(),
@@ -212,5 +218,29 @@ export const aspirationStatusHistory = pgTable(
 			.defaultNow(),
 	},
 	(table) => [index("aspiration_status_history_aspiration_id_idx").on(table.aspirationId)],
+);
+
+export const workerRuns = pgTable(
+	"worker_runs",
+	{
+		id: uuid("id").primaryKey().defaultRandom(),
+		workerName: text("worker_name").notNull(),
+		trigger: text("trigger").notNull(),
+		status: workerRunStatus("status").notNull(),
+		success: boolean("success").notNull(),
+		processed: integer("processed").notNull().default(0),
+		failed: integer("failed").notNull().default(0),
+		deferred: integer("deferred").notNull().default(0),
+		errorMessage: text("error_message"),
+		startedAt: timestamp("started_at", { withTimezone: true }).notNull(),
+		finishedAt: timestamp("finished_at", { withTimezone: true }).notNull(),
+		durationMs: integer("duration_ms").notNull(),
+	},
+	(table) => [
+		index("worker_runs_name_finished_at_idx").on(
+			table.workerName,
+			table.finishedAt,
+		),
+	],
 );
 

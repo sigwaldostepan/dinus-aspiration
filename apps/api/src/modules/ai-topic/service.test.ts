@@ -5,7 +5,9 @@ import { logger } from "../../infra/logger/logger";
 import { AiTopicRepository } from "./repository";
 import {
 	AI_TOPIC_LOCK_KEY,
+	AI_TOPIC_WORKER_NAME,
 	AiTopicService,
+	classifyBatchOutcome,
 	matchExistingLabel,
 	parseAssignment,
 } from "./service";
@@ -312,8 +314,43 @@ describe("AiTopicService.backfillTopicFields", () => {
 	});
 });
 
+describe("classifyBatchOutcome", () => {
+	test("marks zero failures and zero deferred as success", () => {
+		expect(classifyBatchOutcome({ processed: 2, failed: 0, deferred: 0 })).toEqual({
+			outcome: "success",
+			success: true,
+		});
+		expect(classifyBatchOutcome({ processed: 0, failed: 0, deferred: 0 })).toEqual({
+			outcome: "success",
+			success: true,
+		});
+	});
+
+	test("marks mixed processed and failed/deferred as partial with success=true (warn only)", () => {
+		expect(classifyBatchOutcome({ processed: 1, failed: 1, deferred: 0 })).toEqual({
+			outcome: "partial",
+			success: true,
+		});
+		expect(classifyBatchOutcome({ processed: 2, failed: 0, deferred: 1 })).toEqual({
+			outcome: "partial",
+			success: true,
+		});
+	});
+
+	test("marks zero processed with failures or deferred as failed with success=false", () => {
+		expect(classifyBatchOutcome({ processed: 0, failed: 2, deferred: 0 })).toEqual({
+			outcome: "failed",
+			success: false,
+		});
+		expect(classifyBatchOutcome({ processed: 0, failed: 0, deferred: 1 })).toEqual({
+			outcome: "failed",
+			success: false,
+		});
+	});
+});
+
 describe("AiTopicService.runLockedBatch", () => {
-	test("runs processBatch inside the advisory lock and returns completed", async () => {
+	test("runs processBatch inside the advisory lock, logs info, and persists success", async () => {
 		const process = spyOn(AiTopicService, "processBatch").mockResolvedValue({
 			processed: 2,
 			failed: 0,
@@ -322,25 +359,141 @@ describe("AiTopicService.runLockedBatch", () => {
 		const tryLock = spyOn(database, "tryWithAdvisoryLock").mockImplementation(
 			async (_key, fn) => ({ acquired: true, result: await fn() }),
 		);
+		const record = spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(
+			undefined as never,
+		);
+		const logInfo = spyOn(logger, "info").mockImplementation(() => undefined as never);
 
 		const outcome = await AiTopicService.runLockedBatch();
 
 		expect(tryLock).toHaveBeenCalledWith(AI_TOPIC_LOCK_KEY, expect.any(Function));
 		expect(process).toHaveBeenCalledTimes(1);
-		expect(outcome).toEqual({
+		expect(outcome).toMatchObject({
 			status: "completed",
+			outcome: "success",
+			success: true,
 			result: { processed: 2, failed: 0, deferred: 0 },
 		});
+		expect(logInfo).toHaveBeenCalledWith(
+			expect.objectContaining({
+				trigger: "cron",
+				outcome: "success",
+				success: true,
+				processed: 2,
+				failed: 0,
+				deferred: 0,
+			}),
+			"AI topic worker selesai",
+		);
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				workerName: AI_TOPIC_WORKER_NAME,
+				trigger: "cron",
+				status: "success",
+				success: true,
+				processed: 2,
+				failed: 0,
+				deferred: 0,
+				errorMessage: null,
+			}),
+		);
+	});
+
+	test("logs warning for partial failures while keeping success=true", async () => {
+		spyOn(AiTopicService, "processBatch").mockResolvedValue({
+			processed: 2,
+			failed: 1,
+			deferred: 0,
+		});
+		spyOn(database, "tryWithAdvisoryLock").mockImplementation(
+			async (_key, fn) => ({ acquired: true, result: await fn() }),
+		);
+		const record = spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(
+			undefined as never,
+		);
+		const logWarn = spyOn(logger, "warn").mockImplementation(() => undefined as never);
+
+		const outcome = await AiTopicService.runLockedBatch("http");
+
+		expect(outcome).toMatchObject({
+			status: "completed",
+			outcome: "partial",
+			success: true,
+			result: { processed: 2, failed: 1, deferred: 0 },
+		});
+		expect(logWarn).toHaveBeenCalledWith(
+			expect.objectContaining({
+				trigger: "http",
+				outcome: "partial",
+				success: true,
+				processed: 2,
+				failed: 1,
+				deferred: 0,
+			}),
+			"AI topic worker selesai dengan sebagian kegagalan",
+		);
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				trigger: "http",
+				status: "partial",
+				success: true,
+			}),
+		);
+	});
+
+	test("logs error and sets success=false when all items fail or defer", async () => {
+		spyOn(AiTopicService, "processBatch").mockResolvedValue({
+			processed: 0,
+			failed: 3,
+			deferred: 0,
+		});
+		spyOn(database, "tryWithAdvisoryLock").mockImplementation(
+			async (_key, fn) => ({ acquired: true, result: await fn() }),
+		);
+		const record = spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(
+			undefined as never,
+		);
+		const logError = spyOn(logger, "error").mockImplementation(() => undefined as never);
+
+		const outcome = await AiTopicService.runLockedBatch("cron");
+
+		expect(outcome).toMatchObject({
+			status: "completed",
+			outcome: "failed",
+			success: false,
+			result: { processed: 0, failed: 3, deferred: 0 },
+		});
+		expect(logError).toHaveBeenCalledWith(
+			expect.objectContaining({
+				trigger: "cron",
+				outcome: "failed",
+				success: false,
+				processed: 0,
+				failed: 3,
+			}),
+			"AI topic worker gagal",
+		);
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				status: "failed",
+				success: false,
+			}),
+		);
 	});
 
 	test("returns skipped when the advisory lock is not acquired", async () => {
 		const process = spyOn(AiTopicService, "processBatch");
 		spyOn(database, "tryWithAdvisoryLock").mockResolvedValue({ acquired: false });
+		spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(undefined as never);
 
 		const outcome = await AiTopicService.runLockedBatch();
 
 		expect(process).not.toHaveBeenCalled();
-		expect(outcome).toEqual({ status: "skipped" });
+		expect(outcome).toMatchObject({
+			status: "skipped",
+			outcome: "skipped",
+			success: true,
+		});
 	});
 
 	test("skips immediately without touching the database when a run is already in progress", async () => {
@@ -357,34 +510,121 @@ describe("AiTopicService.runLockedBatch", () => {
 		const tryLock = spyOn(database, "tryWithAdvisoryLock").mockReturnValueOnce(
 			lockPromise,
 		);
+		spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(undefined as never);
 
 		const firstRun = AiTopicService.runLockedBatch();
 		const secondRun = await AiTopicService.runLockedBatch();
 
-		expect(secondRun).toEqual({ status: "skipped" });
+		expect(secondRun).toMatchObject({
+			status: "skipped",
+			outcome: "skipped",
+			success: true,
+		});
 		expect(tryLock).toHaveBeenCalledTimes(1);
 
 		releaseLock({ acquired: true, result: { processed: 1, failed: 0, deferred: 0 } });
-		expect(await firstRun).toEqual({
+		expect(await firstRun).toMatchObject({
 			status: "completed",
+			outcome: "success",
+			success: true,
 			result: { processed: 1, failed: 0, deferred: 0 },
 		});
 	});
 
-	test("resets the in-process guard after an error so later runs can proceed", async () => {
+	test("records failure and resets the in-process guard after an error so later runs can proceed", async () => {
 		const tryLock = spyOn(database, "tryWithAdvisoryLock")
 			.mockRejectedValueOnce(new Error("db error"))
 			.mockResolvedValueOnce({
 				acquired: true,
 				result: { processed: 0, failed: 0, deferred: 0 },
 			});
+		const record = spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(
+			undefined as never,
+		);
+		spyOn(logger, "error").mockImplementation(() => undefined as never);
 
 		await expect(AiTopicService.runLockedBatch()).rejects.toThrow("db error");
-		expect(await AiTopicService.runLockedBatch()).toEqual({
+		expect(record).toHaveBeenCalledWith(
+			expect.objectContaining({
+				status: "failed",
+				success: false,
+				errorMessage: "db error",
+			}),
+		);
+		expect(await AiTopicService.runLockedBatch()).toMatchObject({
 			status: "completed",
+			outcome: "success",
+			success: true,
 			result: { processed: 0, failed: 0, deferred: 0 },
 		});
 		expect(tryLock).toHaveBeenCalledTimes(2);
+	});
+});
+
+describe("AiTopicService.getWorkerStatus", () => {
+	test("returns latest run and falls back to latest non-skipped run when latest is skipped", async () => {
+		const skippedRow = {
+			id: "run-2",
+			workerName: AI_TOPIC_WORKER_NAME,
+			trigger: "cron",
+			status: "skipped" as const,
+			success: true,
+			processed: 0,
+			failed: 0,
+			deferred: 0,
+			errorMessage: null,
+			startedAt: new Date("2026-01-10T00:05:00.000Z"),
+			finishedAt: new Date("2026-01-10T00:05:01.000Z"),
+			durationMs: 1000,
+		};
+		const failedRow = {
+			id: "run-1",
+			workerName: AI_TOPIC_WORKER_NAME,
+			trigger: "http",
+			status: "failed" as const,
+			success: false,
+			processed: 0,
+			failed: 2,
+			deferred: 0,
+			errorMessage: null,
+			startedAt: new Date("2026-01-10T00:00:00.000Z"),
+			finishedAt: new Date("2026-01-10T00:00:10.000Z"),
+			durationMs: 10_000,
+		};
+		spyOn(AiTopicRepository, "findLatestWorkerRun").mockResolvedValue(skippedRow);
+		spyOn(AiTopicRepository, "findLatestExecutedWorkerRun").mockResolvedValue(failedRow);
+
+		const status = await AiTopicService.getWorkerStatus();
+
+		expect(status).toEqual({
+			running: false,
+			lastRun: {
+				id: "run-2",
+				trigger: "cron",
+				status: "skipped",
+				success: true,
+				processed: 0,
+				failed: 0,
+				deferred: 0,
+				errorMessage: null,
+				startedAt: "2026-01-10T00:05:00.000Z",
+				finishedAt: "2026-01-10T00:05:01.000Z",
+				durationMs: 1000,
+			},
+			lastExecutedRun: {
+				id: "run-1",
+				trigger: "http",
+				status: "failed",
+				success: false,
+				processed: 0,
+				failed: 2,
+				deferred: 0,
+				errorMessage: null,
+				startedAt: "2026-01-10T00:00:00.000Z",
+				finishedAt: "2026-01-10T00:00:10.000Z",
+				durationMs: 10_000,
+			},
+		});
 	});
 });
 
@@ -403,6 +643,7 @@ describe("AiTopicService.triggerBatch", () => {
 		const tryLock = spyOn(database, "tryWithAdvisoryLock").mockReturnValueOnce(
 			lockPromise,
 		);
+		spyOn(AiTopicRepository, "recordWorkerRun").mockResolvedValue(undefined as never);
 
 		expect(AiTopicService.triggerBatch()).toEqual({ status: "accepted" });
 		expect(AiTopicService.triggerBatch()).toEqual({ status: "skipped" });
