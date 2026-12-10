@@ -7,7 +7,7 @@ import { adminCategory } from "./modules/admin-category";
 import { adminResponse } from "./modules/admin-response";
 import { adminAuth, auth } from "./modules/auth";
 import { aspiration } from "./modules/aspiration";
-import { adminTopic, aiTopic } from "./modules/ai-topic";
+import { adminTopic, aiTopic, internalTopic } from "./modules/ai-topic";
 import { aspirationEngagement } from "./modules/aspiration-engagement";
 import { health } from "./modules/health";
 
@@ -21,6 +21,7 @@ export const app = new Elysia()
 	.use(aspirationEngagement)
 	.use(aiTopic)
 	.use(adminTopic)
+	.use(internalTopic)
 	.use(adminAspiration)
 	.use(adminAnalytics)
 	.use(adminCategory)

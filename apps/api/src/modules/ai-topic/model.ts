@@ -91,6 +91,9 @@ export const AiTopicModel = {
 		),
 	}),
 	message: t.Object({ message: t.String() }),
+	triggerResponse: t.Object({
+		status: t.Union([t.Literal("accepted"), t.Literal("skipped")]),
+	}),
 } as const;
 
 export type TopicQuery = UnwrapSchema<typeof AiTopicModel.query>;

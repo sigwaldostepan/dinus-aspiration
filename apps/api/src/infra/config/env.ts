@@ -23,6 +23,7 @@ export const env = {
 	GEMINI_API_KEY: process.env.GEMINI_API_KEY ?? "",
 	GEMINI_MODEL: process.env.GEMINI_MODEL ?? "gemini-3.1-flash-lite",
 	AI_TOPIC_BATCH_SIZE: Number(process.env.AI_TOPIC_BATCH_SIZE ?? 20),
+	TOPIC_WORKER_SECRET: process.env.TOPIC_WORKER_SECRET ?? "",
 	LOG_LEVEL: process.env.LOG_LEVEL ?? "info",
 	IS_PROD: process.env.NODE_ENV === "production",
 };
